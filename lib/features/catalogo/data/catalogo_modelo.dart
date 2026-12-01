@@ -53,6 +53,54 @@ abstract final class CatalogoModelo {
     );
   }
 
+  /// Lectura de `GET /catalogo/servicios/:id` [RF-04]:
+  /// `{servicio: {id, nombre, categoria: {id, nombre}, descripcion|null,
+  /// dimensionesOrientativas|null, observaciones|null,
+  /// materialesHabituales: [string], fotos: [{url}],
+  /// precioReferencial: {desde, esReferencial} | null}}`.
+  static FichaServicio ficha(Object? json, {required String apiUrl}) {
+    final servicio = json is Map ? json['servicio'] : null;
+    if (servicio is! Map) {
+      throw const FormatException('Falta el servicio.');
+    }
+    final categoria = servicio['categoria'];
+    if (categoria is! Map) {
+      throw const FormatException('Falta la categoría del servicio.');
+    }
+    final materiales = servicio['materialesHabituales'] ?? const <Object?>[];
+    final fotos = servicio['fotos'] ?? const <Object?>[];
+    if (materiales is! List || fotos is! List) {
+      throw const FormatException('Materiales o fotos no válidos.');
+    }
+    final precio = servicio['precioReferencial'];
+    return FichaServicio(
+      id: _texto(servicio, 'id'),
+      nombre: _texto(servicio, 'nombre'),
+      categoriaId: _texto(categoria, 'id'),
+      categoriaNombre: _texto(categoria, 'nombre'),
+      descripcion: _textoOpcional(servicio, 'descripcion'),
+      dimensionesOrientativas: _textoOpcional(
+        servicio,
+        'dimensionesOrientativas',
+      ),
+      observaciones: _textoOpcional(servicio, 'observaciones'),
+      materialesHabituales: [
+        for (final m in materiales)
+          if (m is String && m.trim().isNotEmpty) m,
+      ],
+      fotos: [
+        for (final f in fotos)
+          normalizarUrlFoto(
+            f is Map ? _texto(f, 'url') : throw const FormatException('Foto.'),
+            apiUrl,
+          ),
+      ],
+      precioDesde: precio == null
+          ? null
+          : Precio.desdeApi(precio is Map ? precio['desde'] : precio),
+    );
+  }
+
   static String _texto(Map<dynamic, dynamic> json, String clave) {
     final valor = json[clave];
     if (valor is! String || valor.isEmpty) {

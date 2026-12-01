@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart' show Response;
+
 import '../../../core/network/red.dart';
 import '../domain/catalogo.dart';
 import 'catalogo_modelo.dart';
@@ -32,8 +34,28 @@ class CatalogoRepositoryImpl implements CatalogoRepository {
       ruta,
       consulta: consulta.isEmpty ? null : consulta,
     );
+    return _leer(
+      respuesta,
+      (datos) => CatalogoModelo.categorias(datos, apiUrl: apiUrl),
+    );
+  }
+
+  @override
+  Future<FichaServicio> obtenerServicio(String id) async {
+    // Los 404 (no existe, inactivo o categoría inactiva) y los 400 (id no
+    // válido) los convierte el ApiClient en ApiException.
+    final respuesta = await _api.get(
+      '$ruta/servicios/${Uri.encodeComponent(id)}',
+    );
+    return _leer(
+      respuesta,
+      (datos) => CatalogoModelo.ficha(datos, apiUrl: apiUrl),
+    );
+  }
+
+  T _leer<T>(Response<dynamic> respuesta, T Function(Object? datos) leer) {
     try {
-      return CatalogoModelo.categorias(respuesta.data, apiUrl: apiUrl);
+      return leer(respuesta.data);
     } on FormatException {
       throw ApiException(
         tipo: TipoErrorApi.desconocido,

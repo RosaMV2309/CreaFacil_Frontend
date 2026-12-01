@@ -85,3 +85,19 @@ final catalogoProvider = FutureProvider.autoDispose<List<CategoriaCatalogo>>((
       .watch(catalogoRepositoryProvider)
       .obtener(q: filtro.q, categoriaId: filtro.categoriaId);
 }, retry: (intentos, error) => null);
+
+/// Ficha de un servicio por su id [RF-04]. Sin reintentos automáticos: la
+/// clienta decide con «Reintentar» (`ref.invalidate`).
+final fichaServicioProvider = FutureProvider.autoDispose
+    .family<FichaServicio, String>(
+      (ref, id) => ref.watch(catalogoRepositoryProvider).obtenerServicio(id),
+      retry: (intentos, error) => null,
+    );
+
+/// `true` si el error significa que el servicio ya no se puede ver: 404
+/// (no existe, inactivo o categoría inactiva) o 400 (id con un formato que
+/// nunca corresponderá a un servicio, por ejemplo una URL mal copiada).
+bool servicioNoDisponible(Object? error) =>
+    error is ApiException &&
+    (error.tipo == TipoErrorApi.noEncontrado ||
+        (error.tipo == TipoErrorApi.validacion && error.estadoHttp == 400));
