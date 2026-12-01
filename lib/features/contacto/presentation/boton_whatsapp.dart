@@ -20,7 +20,12 @@ final abridorEnlacesProvider = Provider<AbridorEnlaces>(
 /// Si no hay número configurado, el botón queda deshabilitado y se explica
 /// el motivo.
 class BotonWhatsApp extends ConsumerWidget {
-  const BotonWhatsApp({this.expanded = false, super.key});
+  const BotonWhatsApp({
+    this.expanded = false,
+    this.mensaje,
+    this.variant = CfButtonVariant.secondary,
+    super.key,
+  });
 
   static const etiqueta = 'Escríbenos por WhatsApp';
   static const textoSinNumero =
@@ -30,15 +35,25 @@ class BotonWhatsApp extends ConsumerWidget {
 
   final bool expanded;
 
+  /// Mensaje prellenado (por ejemplo, el nombre del servicio de la ficha).
+  final String? mensaje;
+
+  /// Azul por defecto; la ficha del servicio lo usa en coral (acción
+  /// principal).
+  final CfButtonVariant variant;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final enlace = enlaceWhatsApp(ref.watch(whatsappNumeroProvider));
+    final enlace = enlaceWhatsApp(
+      ref.watch(whatsappNumeroProvider),
+      mensaje: mensaje,
+    );
     final tokens = CfTokens.of(context);
 
     final boton = CfButton(
       label: etiqueta,
       icon: Icons.chat_outlined,
-      variant: CfButtonVariant.secondary,
+      variant: variant,
       expanded: expanded,
       // Sin número, la explicación va en el texto de debajo.
       tooltip: enlace == null ? null : 'Abre WhatsApp',
