@@ -5,10 +5,17 @@
 ///
 /// Se quedan solo los dígitos del número (se admiten `+`, espacios o guiones
 /// al configurarlo). Devuelve `null` si no hay número.
-Uri? enlaceWhatsApp(String numero) {
+///
+/// Si se indica [mensaje], se añade como texto prellenado (`?text=`),
+/// codificado con `%20` para los espacios, que es lo que espera wa.me.
+Uri? enlaceWhatsApp(String numero, {String? mensaje}) {
   final digitos = numero.replaceAll(RegExp(r'\D'), '');
   if (digitos.isEmpty) {
     return null;
   }
-  return Uri.https('wa.me', '/$digitos');
+  final texto = mensaje?.trim() ?? '';
+  if (texto.isEmpty) {
+    return Uri.https('wa.me', '/$digitos');
+  }
+  return Uri.parse('https://wa.me/$digitos?text=${Uri.encodeComponent(texto)}');
 }

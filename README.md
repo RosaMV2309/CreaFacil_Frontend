@@ -321,10 +321,38 @@ sesión**. Código en `lib/features/catalogo/` (domain / data / presentation).
 - Estados: carga (`CfSpinner`), «Aún no hay servicios publicados» (con el botón de WhatsApp),
   «No encontramos servicios» con «Quitar filtros» y error (`CfErrorState`) con «Reintentar».
 - «Tirar para actualizar» en el móvil y botón «Actualizar» en el encabezado.
-- Al tocar una tarjeta se abre `/catalogo/servicios/:id`. De momento es un marcador
-  («Ficha disponible en la subfase 2.5b»): así la ruta, la URL del navegador y el botón «Atrás»
-  ya funcionan como lo harán con la ficha real.
+- Al tocar una tarjeta se abre la ficha del servicio, `/catalogo/servicios/:id` (ver abajo).
 - Accesibilidad: cada tarjeta se anuncia como un botón con el nombre y el precio.
+
+### Ficha del servicio (subfase 2.5b · RF-04, RF-05, RN-01)
+
+`/catalogo/servicios/:id` también es **pública**. «Atrás» (encabezado, Android o navegador)
+vuelve al catálogo, también si la ficha se abrió directamente por su URL.
+
+- **Galería de fotos** (`CfGaleriaFotos`, `lib/core/design_system/cf_galeria_fotos.dart`):
+  foto grande con desplazamiento lateral e indicador «1 de N», miniaturas para saltar a cada
+  foto y, al tocar la foto, un visor a pantalla completa con zoom (pellizcar o rueda) y botón
+  «Cerrar» (también con Escape o «Atrás»). En web hay flechas en pantalla y las teclas ← → pasan
+  de foto. Mientras carga se ve un indicador y, si no hay fotos o una no carga, la ilustración
+  del logotipo. Cada foto se anuncia como «Foto 1 de 3 de &lt;servicio&gt;».
+  Es un componente **de solo lectura**: la `CfGalleria` del panel es una cuadrícula para
+  administrar (mover, portada y borrar) que depende de `CfDataTable`, así que no se copió.
+- Nombre, chip con la categoría y, si existe, **«Desde $ X (referencial)»** con la nota
+  «El precio final lo confirma la encargada.» (RN-01).
+- Descripción, dimensiones orientativas, observaciones y materiales habituales (chips).
+  Las secciones vacías no se muestran.
+- Botón principal coral **«Escríbenos por WhatsApp»** con un mensaje prellenado que nombra el
+  servicio (`https://wa.me/<número>?text=…`). Sin `WHATSAPP_NUMERO`, queda deshabilitado.
+- «Pedir cotización» deshabilitado con «Disponible próximamente»: la cotización llega en la Fase 3.
+- Estados: carga, **«Este servicio ya no está disponible»** con «Volver al catálogo» (404:
+  no existe, está inactivo o su categoría está inactiva; también 400 si el id no es válido)
+  y error con «Reintentar».
+- Diseño: en móvil y tablet, la galería arriba y los datos debajo; desde 1024 px, dos columnas.
+
+**API consumida (sin sesión):** `GET /catalogo/servicios/:id` →
+`{servicio: {id, nombre, categoria: {id, nombre}, descripcion, dimensionesOrientativas,
+observaciones, materialesHabituales: [nombres], fotos: [{url}], precioReferencial}}`.
+Las URL de las fotos pasan por `normalizarUrlFoto` y el precio se guarda en céntimos.
 
 **API consumida (sin sesión):** `GET /catalogo?q=&categoriaId=` →
 `{categorias: [{id, nombre, descripcion, servicios: [{id, nombre, portadaUrl, precioReferencial}]}]}`.

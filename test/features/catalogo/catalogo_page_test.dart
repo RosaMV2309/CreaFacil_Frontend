@@ -7,7 +7,7 @@ import 'package:creafacil_app/core/router/rutas.dart';
 import 'package:creafacil_app/features/catalogo/domain/catalogo.dart';
 import 'package:creafacil_app/features/catalogo/presentation/catalogo_page.dart';
 import 'package:creafacil_app/features/catalogo/presentation/catalogo_providers.dart';
-import 'package:creafacil_app/features/catalogo/presentation/ficha_servicio_pendiente_page.dart';
+import 'package:creafacil_app/features/catalogo/presentation/ficha_servicio_page.dart';
 import 'package:creafacil_app/features/catalogo/presentation/widgets/chips_categorias.dart';
 import 'package:creafacil_app/features/catalogo/presentation/widgets/tarjeta_servicio.dart';
 import 'package:creafacil_app/features/inicio/presentation/inicio_page.dart';
@@ -133,7 +133,7 @@ void main() {
     semantica.dispose();
   });
 
-  testWidgets('al tocar una tarjeta abre la ruta de la ficha (2.5b)', (
+  testWidgets('al tocar una tarjeta abre la ficha del servicio', (
     tester,
   ) async {
     await abrirCatalogo(tester);
@@ -145,9 +145,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(rutaActual(contenedor), Rutas.servicioCatalogo('srv-pinata'));
-    expect(find.text(FichaServicioPendientePage.titulo), findsOneWidget);
+    expect(find.byType(FichaServicioPage), findsOneWidget);
+    expect(repositorio.fichasPedidas, ['srv-pinata']);
 
-    await tester.tap(find.text('Volver al catálogo'));
+    // «Atrás» vuelve al catálogo.
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(rutaActual(contenedor), Rutas.catalogo);
   });
@@ -161,7 +163,7 @@ void main() {
       extra: catalogoSimulado(repositorio),
     );
 
-    await tester.tap(find.text('Volver al catálogo'));
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(rutaActual(contenedor), Rutas.catalogo);
 
