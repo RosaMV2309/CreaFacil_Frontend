@@ -72,7 +72,8 @@ class InicioPage extends StatelessWidget {
                           label: 'Explorar el catálogo',
                           icon: Icons.palette_outlined,
                           expanded: movil,
-                          onPressed: () => _avisoProximamente(context),
+                          // Público: se abre sin iniciar sesión [RF-03].
+                          onPressed: () => context.go(Rutas.catalogo),
                         ),
                         SizedBox(height: tokens.espacioMd),
                         BotonWhatsApp(expanded: movil),
@@ -91,16 +92,6 @@ class InicioPage extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  void _avisoProximamente(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('El catálogo estará disponible muy pronto.'),
-        ),
-      );
   }
 }
 

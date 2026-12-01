@@ -8,6 +8,8 @@ import '../../features/autenticacion/presentation/editar_perfil_page.dart';
 import '../../features/autenticacion/presentation/perfil_page.dart';
 import '../../features/autenticacion/presentation/proteccion_salida.dart';
 import '../../features/autenticacion/presentation/registro_page.dart';
+import '../../features/catalogo/presentation/catalogo_page.dart';
+import '../../features/catalogo/presentation/ficha_servicio_pendiente_page.dart';
 import '../../features/dev/presentation/componentes_page.dart';
 import '../../features/inicio/presentation/inicio_page.dart';
 import '../config/herramientas_dev.dart';
@@ -51,6 +53,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Rutas.inicio,
         builder: (context, state) => const InicioPage(),
+        routes: [
+          // Catálogo público: no está en Rutas.protegidas, así que se abre
+          // sin sesión [RF-03]. Es hijo del inicio y la ficha es hija del
+          // catálogo: con `go` la URL del navegador es la real y «Atrás»
+          // (Android o navegador) vuelve un nivel.
+          GoRoute(
+            path: Rutas.catalogo.substring(1),
+            builder: (context, state) => const CatalogoPage(),
+            routes: [
+              GoRoute(
+                path: 'servicios/:id',
+                builder: (context, state) => FichaServicioPendientePage(
+                  servicioId: state.pathParameters['id']!,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: Rutas.acceso,
