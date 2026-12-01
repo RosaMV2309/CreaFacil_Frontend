@@ -303,6 +303,47 @@ los modelos, el repositorio, `AlmacenSesion`, el controlador de sesión, los pro
 formulario de acceso son idénticos. Solo cambian `presentation/configuracion_acceso.dart` (rol
 permitido, mensaje de rechazo y almacén), el almacén concreto y las pantallas.
 
+## Catálogo del cliente (Fase 2 · subfase 2.5a · RF-03, RN-01)
+
+El catálogo es **público**: «Explorar el catálogo» del inicio abre `/catalogo` **sin iniciar
+sesión**. Código en `lib/features/catalogo/` (domain / data / presentation).
+
+**Qué se ve**
+
+- Categorías activas como secciones, cada una con su nombre y su descripción. Solo aparecen
+  las que tienen al menos un servicio activo (lo decide el servidor).
+- Servicios en tarjetas: portada, nombre y, si la administradora configuró el precio,
+  **«Desde $ 120,50 (referencial)»** (RN-01). Sin precio, no se muestra nada.
+  Sin foto o si la foto no carga, aparece un marcador con la ilustración del logotipo.
+- Cuadrícula adaptable: 2 columnas en móvil, 3 en tablet y 4 en escritorio (máximo 1200 px).
+- Buscador por nombre del servicio, con una espera de 400 ms antes de consultar (o al pulsar
+  Enter), y chips de categoría («Todas» y una por categoría) hechos con `CfTag` (48 px de alto).
+- Estados: carga (`CfSpinner`), «Aún no hay servicios publicados» (con el botón de WhatsApp),
+  «No encontramos servicios» con «Quitar filtros» y error (`CfErrorState`) con «Reintentar».
+- «Tirar para actualizar» en el móvil y botón «Actualizar» en el encabezado.
+- Al tocar una tarjeta se abre `/catalogo/servicios/:id`. De momento es un marcador
+  («Ficha disponible en la subfase 2.5b»): así la ruta, la URL del navegador y el botón «Atrás»
+  ya funcionan como lo harán con la ficha real.
+- Accesibilidad: cada tarjeta se anuncia como un botón con el nombre y el precio.
+
+**API consumida (sin sesión):** `GET /catalogo?q=&categoriaId=` →
+`{categorias: [{id, nombre, descripcion, servicios: [{id, nombre, portadaUrl, precioReferencial}]}]}`.
+La búsqueda y el filtro los aplica el servidor; la app no calcula nada. Sin filtros se hace
+una sola petición, que también da las categorías de los chips. El `ApiClient` añade el token
+si hay sesión y el servidor lo ignora en esta ruta: el catálogo se ve igual con sesión o sin ella.
+
+**Precio exacto.** `precioReferencial.desde` llega como texto (`"120.50"`) y se guarda en
+céntimos enteros con `Precio` (`domain/precio.dart`, **copia idéntica** del panel), nunca
+como `double`. Se muestra con coma decimal y punto de miles: `$ 1.234,50`.
+
+**Fotos en el emulador.** El servidor genera las URL con `PUBLIC_BASE_URL`
+(`http://localhost:3000/uploads/…`). En el emulador, `localhost` es el propio emulador, así que
+`normalizarUrlFoto` (`data/url_foto.dart`) cambia **solo el host** por el de `API_URL` cuando la
+foto es de `localhost`/`127.0.0.1` y la API usa otro host (`10.0.2.2`). Con `adb reverse`
+(APK `creafacil-apk-usb`, API en `localhost`) o con una API publicada, la URL no cambia.
+
+> Para que un servicio aparezca, en el panel debe estar **activo** y su **categoría también**.
+
 ## Identidad visual
 
 Solo se usan los colores de la paleta oficial, definidos en `lib/core/theme/app_colors.dart`:
