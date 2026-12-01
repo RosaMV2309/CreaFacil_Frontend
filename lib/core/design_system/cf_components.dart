@@ -14,6 +14,7 @@ export 'cf_card.dart';
 export 'cf_confirm_dialog.dart';
 export 'cf_empty_state.dart';
 export 'cf_error_state.dart';
+export 'cf_galeria_fotos.dart';
 export 'cf_input_text.dart';
 export 'cf_message.dart';
 export 'cf_password.dart';
