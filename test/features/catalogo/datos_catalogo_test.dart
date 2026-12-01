@@ -49,6 +49,24 @@ Map<String, Object?> cuerpoCatalogo() => {
   ],
 };
 
+/// Cuerpo real de `GET /catalogo/servicios/:id` del backend (subfase 2.3).
+Map<String, Object?> cuerpoFicha() => {
+  'servicio': {
+    'id': 's1',
+    'nombre': 'Mural infantil',
+    'categoria': {'id': 'c1', 'nombre': 'Murales'},
+    'descripcion': 'Pintado a mano',
+    'dimensionesOrientativas': '2 x 3 m',
+    'observaciones': 'Con boceto previo',
+    'materialesHabituales': ['Barniz', 'Pintura acrílica'],
+    'fotos': [
+      {'url': 'http://localhost:3000/uploads/a.png'},
+      {'url': 'http://localhost:3000/uploads/b.png'},
+    ],
+    'precioReferencial': {'desde': '120.50', 'esReferencial': true},
+  },
+};
+
 void main() {
   group('normalizarUrlFoto', () {
     test('cambia localhost por el host de la API del emulador', () {
@@ -195,6 +213,105 @@ void main() {
       ]) {
         expect(
           () => CatalogoModelo.categorias(cuerpo, apiUrl: apiLocal),
+          throwsFormatException,
+          reason: '$cuerpo',
+        );
+      }
+    });
+  });
+
+  group('CatalogoModelo.ficha', () {
+    test('lee todos los campos, las fotos en orden y el precio exacto', () {
+      final ficha = CatalogoModelo.ficha(cuerpoFicha(), apiUrl: apiLocal);
+
+      expect(ficha.id, 's1');
+      expect(ficha.nombre, 'Mural infantil');
+      expect(ficha.categoriaId, 'c1');
+      expect(ficha.categoriaNombre, 'Murales');
+      expect(ficha.descripcion, 'Pintado a mano');
+      expect(ficha.dimensionesOrientativas, '2 x 3 m');
+      expect(ficha.observaciones, 'Con boceto previo');
+      expect(ficha.materialesHabituales, ['Barniz', 'Pintura acrílica']);
+      expect(ficha.fotos, [
+        'http://localhost:3000/uploads/a.png',
+        'http://localhost:3000/uploads/b.png',
+      ]);
+      expect(ficha.portadaUrl, 'http://localhost:3000/uploads/a.png');
+      expect(ficha.precioDesde, const Precio.centavos(12050));
+      expect(ficha.textoPrecio, r'Desde $ 120,50 (referencial)');
+    });
+
+    test('campos nulos o vacíos: sin secciones, sin fotos ni precio', () {
+      final ficha = CatalogoModelo.ficha({
+        'servicio': {
+          'id': 's2',
+          'nombre': 'Piñata',
+          'categoria': {'id': 'c2', 'nombre': 'Piñatas'},
+          'descripcion': null,
+          'dimensionesOrientativas': '  ',
+          'observaciones': null,
+          'materialesHabituales': <Object?>[],
+          'fotos': <Object?>[],
+          'precioReferencial': null,
+        },
+      }, apiUrl: apiLocal);
+
+      expect(ficha.descripcion, isNull);
+      expect(ficha.dimensionesOrientativas, isNull);
+      expect(ficha.observaciones, isNull);
+      expect(ficha.materialesHabituales, isEmpty);
+      expect(ficha.fotos, isEmpty);
+      expect(ficha.portadaUrl, isNull);
+      expect(ficha.precioDesde, isNull);
+      expect(ficha.textoPrecio, isNull);
+    });
+
+    test('sin listas en la respuesta: listas vacías', () {
+      final ficha = CatalogoModelo.ficha({
+        'servicio': {
+          'id': 's',
+          'nombre': 'S',
+          'categoria': {'id': 'c', 'nombre': 'C'},
+        },
+      }, apiUrl: apiLocal);
+      expect(ficha.fotos, isEmpty);
+      expect(ficha.materialesHabituales, isEmpty);
+    });
+
+    test('adapta las URL de las fotos al host de la API', () {
+      final ficha = CatalogoModelo.ficha(cuerpoFicha(), apiUrl: apiEmulador);
+      expect(ficha.fotos, [
+        'http://10.0.2.2:3000/uploads/a.png',
+        'http://10.0.2.2:3000/uploads/b.png',
+      ]);
+    });
+
+    test('rechaza respuestas con otro formato', () {
+      Map<String, Object?> con(Map<String, Object?> cambios) => {
+        'servicio': {...(cuerpoFicha()['servicio']! as Map), ...cambios},
+      };
+      for (final cuerpo in <Object?>[
+        null,
+        <String, Object?>{},
+        {'servicio': 1},
+        con({'categoria': null}),
+        con({
+          'categoria': {'id': '', 'nombre': 'X'},
+        }),
+        con({'fotos': 'a.png'}),
+        con({'materialesHabituales': 'Barniz'}),
+        con({
+          'fotos': ['a.png'],
+        }),
+        con({
+          'fotos': [<String, Object?>{}],
+        }),
+        con({
+          'precioReferencial': {'desde': 12.5},
+        }),
+      ]) {
+        expect(
+          () => CatalogoModelo.ficha(cuerpo, apiUrl: apiLocal),
           throwsFormatException,
           reason: '$cuerpo',
         );
@@ -351,6 +468,90 @@ void main() {
           isA<ApiException>()
               .having((e) => e.codigo, 'codigo', 'RESPUESTA_INVALIDA')
               .having((e) => e.estadoHttp, 'estado', 200),
+        ),
+      );
+    });
+
+    test('ficha 200: GET /catalogo/servicios/:id sin token', () async {
+      final repo = repositorio(
+        (o) async => respuestaJson(200, cuerpoFicha()),
+        apiUrl: apiEmulador,
+      );
+
+      final ficha = await repo.obtenerServicio('s1');
+
+      final peticion = adaptador.peticiones.single;
+      expect(peticion.method, 'GET');
+      expect(peticion.uri.toString(), '$apiEmulador/catalogo/servicios/s1');
+      expect(peticion.headers.containsKey('Authorization'), isFalse);
+      expect(ficha.nombre, 'Mural infantil');
+      expect(ficha.fotos.first, 'http://10.0.2.2:3000/uploads/a.png');
+    });
+
+    test('ficha: el id se codifica en la ruta', () async {
+      final repo = repositorio((o) async => respuestaJson(200, cuerpoFicha()));
+      await repo.obtenerServicio('a/b c');
+      expect(
+        adaptador.peticiones.single.uri.path,
+        '/api/v1/catalogo/servicios/a%2Fb%20c',
+      );
+    });
+
+    test('ficha 404: noEncontrado con el mensaje del servidor', () async {
+      final repo = repositorio(
+        (o) async => respuestaJson(404, {
+          'error': {
+            'codigo': 'NO_ENCONTRADO',
+            'mensaje': 'El servicio no existe o no está disponible.',
+          },
+        }),
+      );
+      await expectLater(
+        repo.obtenerServicio('00000000-0000-4000-8000-000000000000'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.tipo, 'tipo', TipoErrorApi.noEncontrado)
+              .having(
+                (e) => e.mensaje,
+                'mensaje',
+                'El servicio no existe o no está disponible.',
+              ),
+        ),
+      );
+    });
+
+    test('ficha 400: id no válido', () async {
+      final repo = repositorio(
+        (o) async => respuestaJson(400, {
+          'error': {
+            'codigo': 'VALIDACION',
+            'mensaje': 'Los datos enviados no son válidos.',
+            'detalles': [
+              {'campo': 'id', 'ubicacion': 'params', 'mensaje': 'No válido.'},
+            ],
+          },
+        }),
+      );
+      await expectLater(
+        repo.obtenerServicio('no-es-uuid'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.tipo, 'tipo', TipoErrorApi.validacion)
+              .having((e) => e.estadoHttp, 'estado', 400),
+        ),
+      );
+    });
+
+    test('ficha 200 con otro formato: RESPUESTA_INVALIDA', () async {
+      final repo = repositorio((o) async => respuestaJson(200, {'otra': 1}));
+      await expectLater(
+        repo.obtenerServicio('s1'),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.codigo,
+            'codigo',
+            'RESPUESTA_INVALIDA',
+          ),
         ),
       );
     });

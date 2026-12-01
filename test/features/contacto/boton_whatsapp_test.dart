@@ -51,6 +51,23 @@ void main() {
       );
     });
 
+    test('con mensaje: lo añade como texto prellenado (%20)', () {
+      final enlace = enlaceWhatsApp(
+        '593000000000',
+        mensaje: ' Hola, me interesa «Mural» & más ',
+      )!;
+      expect(enlace.host, 'wa.me');
+      expect(enlace.path, '/593000000000');
+      expect(enlace.queryParameters['text'], 'Hola, me interesa «Mural» & más');
+      expect(enlace.toString(), contains('Hola%2C%20me'));
+      // Un mensaje vacío no añade nada.
+      expect(
+        enlaceWhatsApp('593000000000', mensaje: '  ').toString(),
+        'https://wa.me/593000000000',
+      );
+      expect(enlaceWhatsApp('', mensaje: 'Hola'), isNull);
+    });
+
     test('sin número devuelve null', () {
       expect(enlaceWhatsApp(''), isNull);
       expect(enlaceWhatsApp(' + - '), isNull);
