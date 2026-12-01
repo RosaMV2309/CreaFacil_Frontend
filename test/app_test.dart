@@ -1,6 +1,7 @@
 import 'package:creafacil_app/app.dart';
 import 'package:creafacil_app/core/widgets/cf_logo.dart';
 import 'package:creafacil_app/core/widgets/responsive_layout.dart';
+import 'package:creafacil_app/features/catalogo/presentation/catalogo_page.dart';
 import 'package:creafacil_app/features/contacto/presentation/boton_whatsapp.dart';
 import 'package:creafacil_app/features/estado_api/presentation/estado_api_tarjeta.dart';
 import 'package:creafacil_app/features/inicio/presentation/inicio_page.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/api_falsa.dart';
+import 'helpers/catalogo_falso.dart';
 import 'helpers/envolver.dart';
 import 'helpers/sesion_falsa.dart';
 
@@ -72,19 +74,26 @@ void main() {
     );
   });
 
-  testWidgets('el botón de prueba del inicio avisa que llega pronto', (
+  testWidgets('«Explorar el catálogo» abre el catálogo sin sesión', (
     tester,
   ) async {
-    await tester.pumpWidget(appDePrueba());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...apiConectada(),
+          ...sesionSimulada(),
+          ...catalogoSimulado(RepositorioCatalogoFalso()),
+        ],
+        child: const CreaFacilApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Explorar el catálogo'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(
-      find.text('El catálogo estará disponible muy pronto.'),
-      findsOneWidget,
-    );
+    expect(find.byType(CatalogoPage), findsOneWidget);
+    expect(find.text('Iniciar sesión'), findsNothing);
   });
 
   testWidgets('el inicio muestra el estado de la API y el botón de WhatsApp', (

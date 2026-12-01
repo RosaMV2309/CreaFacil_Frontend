@@ -14,6 +14,13 @@ abstract final class Rutas {
   /// Editar el nombre y el teléfono. Exige sesión (RF-01, RN-05).
   static const perfilEditar = '/perfil/editar';
 
+  /// Catálogo de servicios por categorías. Público: no exige sesión (RF-03).
+  static const catalogo = '/catalogo';
+
+  /// Ficha de un servicio del catálogo. Pública (RF-04, subfase 2.5b).
+  static String servicioCatalogo(String id) =>
+      '$catalogo/servicios/${Uri.encodeComponent(id)}';
+
   /// Catálogo de componentes Cf*. Solo existe en modo debug.
   static const componentes = '/dev/componentes';
 
