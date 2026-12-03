@@ -116,7 +116,7 @@ void main() {
     );
     await escribir(tester, EditarPerfilPage.claveNombre, '   ');
     await guardar(tester);
-    expect(find.text('El nombre es obligatorio'), findsOneWidget);
+    expect(find.text('Este campo es obligatorio'), findsOneWidget);
     expect(repositorio.llamadas, isNot(contains('actualizar')));
   });
 

@@ -44,7 +44,15 @@ class _RegistroPageState extends ConsumerState<RegistroPage> {
   final _telefono = TextEditingController();
   final _password = TextEditingController();
   final _confirmar = TextEditingController();
+  final _focoNombre = FocusNode();
+  final _focoEmail = FocusNode();
+  final _focoTelefono = FocusNode();
+  final _focoPassword = FocusNode();
+  final _focoConfirmar = FocusNode();
 
+  /// Tras el primer intento de envío fallido, los errores se actualizan al
+  /// escribir (antes no se molesta a la usuaria mientras rellena).
+  AutovalidateMode _autovalidar = AutovalidateMode.disabled;
   bool _enviando = false;
   MensajeErrorApi? _error;
   Map<String, String> _erroresCampo = const {};
@@ -54,7 +62,36 @@ class _RegistroPageState extends ConsumerState<RegistroPage> {
     for (final c in [_nombre, _email, _telefono, _password, _confirmar]) {
       c.dispose();
     }
+    for (final f in [
+      _focoNombre,
+      _focoEmail,
+      _focoTelefono,
+      _focoPassword,
+      _focoConfirmar,
+    ]) {
+      f.dispose();
+    }
     super.dispose();
+  }
+
+  /// Lleva el foco al primer campo con error, en el orden de la pantalla.
+  void _enfocarPrimerError() {
+    final campos = <(FocusNode, String?)>[
+      (_focoNombre, ValidacionesAcceso.nombre(_nombre.text)),
+      (_focoEmail, ValidacionesAcceso.email(_email.text)),
+      (_focoTelefono, ValidacionesAcceso.telefono(_telefono.text)),
+      (_focoPassword, ValidacionesAcceso.passwordNueva(_password.text)),
+      (
+        _focoConfirmar,
+        ValidacionesAcceso.confirmacion(_confirmar.text, _password.text),
+      ),
+    ];
+    for (final (foco, error) in campos) {
+      if (error != null) {
+        foco.requestFocus();
+        return;
+      }
+    }
   }
 
   void _quitarErrorCampo(String campo) {
@@ -72,6 +109,9 @@ class _RegistroPageState extends ConsumerState<RegistroPage> {
       _erroresCampo = const {};
     });
     if (!(_formulario.currentState?.validate() ?? false)) {
+      // No se hace ninguna petición.
+      setState(() => _autovalidar = AutovalidateMode.onUserInteraction);
+      _enfocarPrimerError();
       return;
     }
     setState(() => _enviando = true);
@@ -134,6 +174,7 @@ class _RegistroPageState extends ConsumerState<RegistroPage> {
       child: AutofillGroup(
         child: Form(
           key: _formulario,
+          autovalidateMode: _autovalidar,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -163,6 +204,7 @@ class _RegistroPageState extends ConsumerState<RegistroPage> {
                 label: 'Nombre',
                 hint: 'Tu nombre y apellido',
                 controller: _nombre,
+                focusNode: _focoNombre,
                 prefixIcon: Icons.person_outline_rounded,
                 keyboardType: TextInputType.name,
                 textCapitalization: TextCapitalization.words,
@@ -180,6 +222,7 @@ class _RegistroPageState extends ConsumerState<RegistroPage> {
                 label: 'Correo electrónico',
                 hint: 'nombre@correo.com',
                 controller: _email,
+                focusNode: _focoEmail,
                 prefixIcon: Icons.mail_outline_rounded,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
@@ -198,6 +241,7 @@ class _RegistroPageState extends ConsumerState<RegistroPage> {
                 hint: '+593 99 123 4567',
                 helper: 'De 7 a 15 dígitos; puede empezar por +.',
                 controller: _telefono,
+                focusNode: _focoTelefono,
                 prefixIcon: Icons.phone_outlined,
                 keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.next,
@@ -214,6 +258,7 @@ class _RegistroPageState extends ConsumerState<RegistroPage> {
                 label: 'Contraseña',
                 helper: 'De 8 a 72 caracteres.',
                 controller: _password,
+                focusNode: _focoPassword,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.newPassword],
                 enabled: !_enviando,
@@ -227,6 +272,7 @@ class _RegistroPageState extends ConsumerState<RegistroPage> {
                 key: RegistroPage.claveConfirmar,
                 label: 'Confirmar contraseña',
                 controller: _confirmar,
+                focusNode: _focoConfirmar,
                 textInputAction: TextInputAction.done,
                 autofillHints: const [AutofillHints.newPassword],
                 enabled: !_enviando,
