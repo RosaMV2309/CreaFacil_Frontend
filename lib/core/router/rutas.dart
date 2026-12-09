@@ -21,6 +21,10 @@ abstract final class Rutas {
   static String servicioCatalogo(String id) =>
       '$catalogo/servicios/${Uri.encodeComponent(id)}';
 
+  /// «Pedir cotización» de un servicio. Pública para calcular; enviar la
+  /// solicitud exige sesión (RF-06, RF-07).
+  static String cotizarServicio(String id) => '${servicioCatalogo(id)}/cotizar';
+
   /// Catálogo de componentes Cf*. Solo existe en modo debug.
   static const componentes = '/dev/componentes';
 

@@ -28,12 +28,13 @@ class FichaServicioPage extends ConsumerWidget {
   static const textoNoDisponible = 'Este servicio ya no está disponible';
   static const notaPrecio = 'El precio final lo confirma la encargada.';
   static const textoCotizar = 'Pedir cotización';
-  static const textoProximamente = 'Disponible próximamente';
+  static const textoSoloWhatsApp = 'Este servicio se cotiza por WhatsApp';
   static const anchoMaximo = 1200.0;
 
   static const claveColumnaGaleria = ValueKey('ficha-galeria');
   static const claveColumnaDatos = ValueKey('ficha-datos');
   static const claveCotizar = ValueKey('ficha-cotizar');
+  static const claveSoloWhatsApp = ValueKey('ficha-solo-whatsapp');
 
   /// Mensaje prellenado de WhatsApp con el nombre del servicio.
   static String mensajeWhatsApp(String servicio) =>
@@ -269,28 +270,49 @@ class _DatosFicha extends StatelessWidget {
           ),
         ],
         SizedBox(height: tokens.espacioLg),
-        BotonWhatsApp(
-          expanded: true,
-          variant: CfButtonVariant.primary,
-          mensaje: FichaServicioPage.mensajeWhatsApp(ficha.nombre),
-        ),
-        SizedBox(height: tokens.espacioSm),
-        // La cotización dinámica llega en la Fase 3 (RF-06): se reserva el
-        // sitio y se explica, sin dejar un botón que no hace nada.
-        const CfButton(
-          key: FichaServicioPage.claveCotizar,
-          label: FichaServicioPage.textoCotizar,
-          icon: Icons.request_quote_outlined,
-          variant: CfButtonVariant.outlined,
-          expanded: true,
-          onPressed: null,
-        ),
-        SizedBox(height: tokens.espacioXs),
-        Text(
-          FichaServicioPage.textoProximamente,
-          textAlign: TextAlign.center,
-          style: textos.bodySmall,
-        ),
+        // RF-06: el servidor decide si se puede cotizar en la app. Si no,
+        // se explica y WhatsApp pasa a ser la acción principal.
+        if (ficha.sePuedeCotizar) ...[
+          CfButton(
+            key: FichaServicioPage.claveCotizar,
+            label: FichaServicioPage.textoCotizar,
+            icon: Icons.request_quote_outlined,
+            expanded: true,
+            onPressed: () => context.go(Rutas.cotizarServicio(ficha.id)),
+          ),
+          SizedBox(height: tokens.espacioSm),
+          BotonWhatsApp(
+            expanded: true,
+            mensaje: FichaServicioPage.mensajeWhatsApp(ficha.nombre),
+          ),
+        ] else ...[
+          Row(
+            key: FichaServicioPage.claveSoloWhatsApp,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.chat_outlined,
+                size: 18,
+                color: AppColors.complementario,
+              ),
+              SizedBox(width: tokens.espacioXs),
+              Expanded(
+                child: Text(
+                  FichaServicioPage.textoSoloWhatsApp,
+                  style: textos.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: tokens.espacioSm),
+          BotonWhatsApp(
+            expanded: true,
+            variant: CfButtonVariant.primary,
+            mensaje: FichaServicioPage.mensajeWhatsApp(ficha.nombre),
+          ),
+        ],
         if (secciones.isNotEmpty) ...[
           SizedBox(height: tokens.espacioXl),
           CfCard(
