@@ -56,6 +56,7 @@ class PedirCotizacionPage extends ConsumerWidget {
   static const claveEnviar = ValueKey('cotizar-enviar');
   static const claveEstimado = ValueKey('cotizar-estimado');
   static const claveExito = ValueKey('cotizar-exito');
+  static const claveVerMisCotizaciones = ValueKey('cotizar-ver-mis');
 
   /// «Estimado: $ 10,30».
   static String textoEstimado(Precio valor) => 'Estimado: ${valor.formateado}';
@@ -753,6 +754,14 @@ class _Exito extends StatelessWidget {
           SizedBox(height: tokens.espacioLg),
           _ResultadoEstimado(valor: cotizacion.valorEstimado),
           SizedBox(height: tokens.espacioLg),
+          CfButton(
+            key: PedirCotizacionPage.claveVerMisCotizaciones,
+            label: 'Ver mis cotizaciones',
+            icon: Icons.request_quote_outlined,
+            expanded: true,
+            onPressed: () => context.go(Rutas.misCotizaciones),
+          ),
+          SizedBox(height: tokens.espacioSm),
           CfButton(
             label: 'Volver al servicio',
             icon: Icons.arrow_back_rounded,

@@ -25,11 +25,26 @@ abstract final class Rutas {
   /// solicitud exige sesión (RF-06, RF-07).
   static String cotizarServicio(String id) => '${servicioCatalogo(id)}/cotizar';
 
+  /// «Mis cotizaciones» de la clienta. Exige sesión (RF-09, RN-05).
+  static const misCotizaciones = '/mis-cotizaciones';
+
+  /// Detalle de una cotización propia. Exige sesión (RF-09, RF-12, RN-05).
+  static String miCotizacion(String id) =>
+      '$misCotizaciones/${Uri.encodeComponent(id)}';
+
   /// Catálogo de componentes Cf*. Solo existe en modo debug.
   static const componentes = '/dev/componentes';
 
   /// Rutas que exigen la sesión iniciada.
-  static const protegidas = {perfil, perfilEditar};
+  static const protegidas = {perfil, perfilEditar, misCotizaciones};
+
+  /// Prefijos cuyas rutas hijas también exigen sesión.
+  static const prefijosProtegidos = {'$misCotizaciones/'};
+
+  /// `true` si [ruta] exige la sesión iniciada.
+  static bool esProtegida(String ruta) =>
+      protegidas.contains(ruta) ||
+      prefijosProtegidos.any((prefijo) => ruta.startsWith(prefijo));
 
   /// Rutas que no tienen sentido con la sesión iniciada.
   static const soloSinSesion = {acceso, registro};

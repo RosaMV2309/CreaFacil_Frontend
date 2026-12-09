@@ -10,6 +10,8 @@ import '../../features/autenticacion/presentation/proteccion_salida.dart';
 import '../../features/autenticacion/presentation/registro_page.dart';
 import '../../features/catalogo/presentation/catalogo_page.dart';
 import '../../features/catalogo/presentation/ficha_servicio_page.dart';
+import '../../features/cotizacion/presentation/mi_cotizacion_detalle_page.dart';
+import '../../features/cotizacion/presentation/mis_cotizaciones_page.dart';
 import '../../features/cotizacion/presentation/pedir_cotizacion_page.dart';
 import '../../features/dev/presentation/componentes_page.dart';
 import '../../features/inicio/presentation/inicio_page.dart';
@@ -77,6 +79,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                 ],
+              ),
+            ],
+          ),
+          // «Mis cotizaciones» (protegida: sin sesión va a iniciar sesión y
+          // vuelve). Hija del inicio: «Atrás» vuelve al inicio [RF-09].
+          GoRoute(
+            path: Rutas.misCotizaciones.substring(1),
+            builder: (context, state) => const MisCotizacionesPage(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => MiCotizacionDetallePage(
+                  cotizacionId: state.pathParameters['id']!,
+                ),
               ),
             ],
           ),
