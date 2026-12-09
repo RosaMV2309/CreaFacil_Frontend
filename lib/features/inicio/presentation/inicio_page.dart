@@ -9,6 +9,7 @@ import '../../../core/widgets/cf_logo.dart';
 import '../../../core/widgets/responsive_layout.dart';
 import '../../autenticacion/presentation/widgets/cuenta_widgets.dart';
 import '../../contacto/presentation/boton_whatsapp.dart';
+import '../../cotizacion/presentation/widgets/comunes_mis_cotizaciones.dart';
 import '../../estado_api/presentation/estado_api_tarjeta.dart';
 
 /// Pantalla de bienvenida de la app del cliente: logotipo, accesos y el
@@ -20,6 +21,9 @@ class InicioPage extends StatelessWidget {
 
   /// Clave de la tarjeta de bienvenida (la del logotipo).
   static const claveBienvenida = ValueKey('inicio-bienvenida');
+
+  /// Clave del acceso a «Mis cotizaciones» (RF-09).
+  static const claveMisCotizaciones = ValueKey('inicio-mis-cotizaciones');
 
   /// Lado del logotipo completo según el tamaño de pantalla [RNF-05].
   static double tamanoLogo(TamanoPantalla tamano) => switch (tamano) {
@@ -38,7 +42,11 @@ class InicioPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const CfMarcaEncabezado(),
-        actions: const [AccionCuenta(), SizedBox(width: 8)],
+        actions: const [
+          AccionMisCotizaciones(),
+          AccionCuenta(),
+          SizedBox(width: 8),
+        ],
       ),
       body: SafeArea(
         child: Center(
@@ -74,6 +82,16 @@ class InicioPage extends StatelessWidget {
                           expanded: movil,
                           // Público: se abre sin iniciar sesión [RF-03].
                           onPressed: () => context.go(Rutas.catalogo),
+                        ),
+                        SizedBox(height: tokens.espacioMd),
+                        CfButton(
+                          key: claveMisCotizaciones,
+                          label: 'Mis cotizaciones',
+                          icon: Icons.request_quote_outlined,
+                          variant: CfButtonVariant.outlined,
+                          expanded: movil,
+                          // Protegida: sin sesión pide iniciarla y vuelve.
+                          onPressed: () => context.go(Rutas.misCotizaciones),
                         ),
                         SizedBox(height: tokens.espacioMd),
                         BotonWhatsApp(expanded: movil),

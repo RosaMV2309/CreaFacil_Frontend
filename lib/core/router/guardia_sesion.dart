@@ -19,7 +19,7 @@ String? redireccionPorSesion({
   final ruta = uri.path;
   final iniciada = estado.value?.iniciada ?? false;
 
-  if (!iniciada && Rutas.protegidas.contains(ruta)) {
+  if (!iniciada && Rutas.esProtegida(ruta)) {
     return Rutas.accesoDesde(uri.toString());
   }
   if (iniciada && Rutas.soloSinSesion.contains(ruta)) {
