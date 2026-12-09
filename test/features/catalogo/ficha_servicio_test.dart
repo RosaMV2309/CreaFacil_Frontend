@@ -141,9 +141,9 @@ void main() {
       expect(find.text(t), findsOneWidget, reason: t);
     }
     expect(find.text(BotonWhatsApp.etiqueta), findsOneWidget);
-    // «Pedir cotización» se ve deshabilitado hasta la Fase 3.
-    expect(tester.widget<ButtonStyleButton>(botonCotizar()).enabled, isFalse);
-    expect(find.text(FichaServicioPage.textoProximamente), findsOneWidget);
+    // fichaMural no es cotizable: solo WhatsApp, con su explicación [RF-06].
+    expect(botonCotizar(), findsNothing);
+    expect(find.text(FichaServicioPage.textoSoloWhatsApp), findsOneWidget);
   });
 
   testWidgets('ficha sin fotos, sin precio y sin secciones', (tester) async {
