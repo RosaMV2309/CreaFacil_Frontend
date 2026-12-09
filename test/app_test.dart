@@ -117,6 +117,9 @@ void main() {
     await tester.pumpWidget(appDePrueba());
     await tester.pumpAndSettle();
 
+    // «Mis cotizaciones» lo baja: se desplaza hasta verlo antes de tocar.
+    await tester.ensureVisible(find.text('Ver componentes'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ver componentes'));
     // El catálogo tiene un CfSpinner animado: no se usa pumpAndSettle.
     await tester.pump();
