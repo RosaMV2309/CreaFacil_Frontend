@@ -57,7 +57,8 @@ abstract final class CatalogoModelo {
   /// `{servicio: {id, nombre, categoria: {id, nombre}, descripcion|null,
   /// dimensionesOrientativas|null, observaciones|null,
   /// materialesHabituales: [string], fotos: [{url}],
-  /// precioReferencial: {desde, esReferencial} | null}}`.
+  /// precioReferencial: {desde, esReferencial} | null, cotizable: bool,
+  /// materialesCotizables?: [{id, nombre}]}}`.
   static FichaServicio ficha(Object? json, {required String apiUrl}) {
     final servicio = json is Map ? json['servicio'] : null;
     if (servicio is! Map) {
@@ -98,7 +99,30 @@ abstract final class CatalogoModelo {
       precioDesde: precio == null
           ? null
           : Precio.desdeApi(precio is Map ? precio['desde'] : precio),
+      cotizable: servicio['cotizable'] == true,
+      materialesCotizables: _materialesCotizables(
+        servicio['materialesCotizables'],
+      ),
     );
+  }
+
+  /// `materialesCotizables: [{id, nombre}]` (opcional: `null` si falta).
+  static List<MaterialCotizable>? _materialesCotizables(Object? json) {
+    if (json == null) {
+      return null;
+    }
+    if (json is! List) {
+      throw const FormatException('Materiales cotizables no válidos.');
+    }
+    return [
+      for (final m in json)
+        m is Map
+            ? MaterialCotizable(
+                id: _texto(m, 'id'),
+                nombre: _texto(m, 'nombre'),
+              )
+            : throw const FormatException('Material cotizable no válido.'),
+    ];
   }
 
   static String _texto(Map<dynamic, dynamic> json, String clave) {

@@ -83,7 +83,46 @@ final fichasDePrueba = <String, FichaServicio>{
         categoriaNombre: c.nombre,
       ),
   fichaMural.id: fichaMural,
+  fichaCotizable.id: fichaCotizable,
+  fichaApiAntigua.id: fichaApiAntigua,
+  fichaCotizableSinMateriales.id: fichaCotizableSinMateriales,
 };
+
+const materialSilicona = MaterialCotizable(
+  id: 'mat-silicona',
+  nombre: 'Silicona',
+);
+const materialFomix = MaterialCotizable(id: 'mat-fomix', nombre: 'Fomix');
+const materialCrepe = MaterialCotizable(id: 'mat-crepe', nombre: 'Papel crepé');
+
+/// Servicio con receta (API nueva): se puede cotizar y elegir materiales.
+const fichaCotizable = FichaServicio(
+  id: 'srv-pinata-numeros',
+  nombre: 'Piñata de números',
+  categoriaId: 'cat-pinatas',
+  categoriaNombre: 'Piñatas',
+  cotizable: true,
+  materialesCotizables: [materialFomix, materialCrepe, materialSilicona],
+);
+
+/// API anterior: `cotizable` llega, pero falta `materialesCotizables`.
+const fichaApiAntigua = FichaServicio(
+  id: 'srv-antiguo',
+  nombre: 'Piñata clásica',
+  categoriaId: 'cat-pinatas',
+  categoriaNombre: 'Piñatas',
+  cotizable: true,
+);
+
+/// API nueva con `cotizable` true pero sin materiales: se cotiza por WhatsApp.
+const fichaCotizableSinMateriales = FichaServicio(
+  id: 'srv-sin-materiales',
+  nombre: 'Mural sin receta',
+  categoriaId: 'cat-murales',
+  categoriaNombre: 'Murales',
+  cotizable: true,
+  materialesCotizables: [],
+);
 
 /// Imita al servidor: filtra por nombre del servicio y por categoría y
 /// quita las categorías que se quedan vacías.

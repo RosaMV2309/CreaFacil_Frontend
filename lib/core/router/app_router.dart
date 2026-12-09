@@ -10,6 +10,7 @@ import '../../features/autenticacion/presentation/proteccion_salida.dart';
 import '../../features/autenticacion/presentation/registro_page.dart';
 import '../../features/catalogo/presentation/catalogo_page.dart';
 import '../../features/catalogo/presentation/ficha_servicio_page.dart';
+import '../../features/cotizacion/presentation/pedir_cotizacion_page.dart';
 import '../../features/dev/presentation/componentes_page.dart';
 import '../../features/inicio/presentation/inicio_page.dart';
 import '../config/herramientas_dev.dart';
@@ -66,6 +67,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: 'servicios/:id',
                 builder: (context, state) =>
                     FichaServicioPage(servicioId: state.pathParameters['id']!),
+                routes: [
+                  // Calcular es público; enviar pide sesión dentro de la
+                  // pantalla y vuelve aquí conservando los datos [RF-06].
+                  GoRoute(
+                    path: 'cotizar',
+                    builder: (context, state) => PedirCotizacionPage(
+                      servicioId: state.pathParameters['id']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

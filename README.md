@@ -341,9 +341,11 @@ vuelve al catálogo, también si la ficha se abrió directamente por su URL.
   «El precio final lo confirma la encargada.» (RN-01).
 - Descripción, dimensiones orientativas, observaciones y materiales habituales (chips).
   Las secciones vacías no se muestran.
-- Botón principal coral **«Escríbenos por WhatsApp»** con un mensaje prellenado que nombra el
-  servicio (`https://wa.me/<número>?text=…`). Sin `WHATSAPP_NUMERO`, queda deshabilitado.
-- «Pedir cotización» deshabilitado con «Disponible próximamente»: la cotización llega en la Fase 3.
+- Si el servicio se puede cotizar (`cotizable` y, con la API nueva, al menos un material en
+  `materialesCotizables`), el botón principal coral es **«Pedir cotización»** y debajo queda
+  **«Escríbenos por WhatsApp»** en azul. Si no, se lee **«Este servicio se cotiza por WhatsApp»**
+  y WhatsApp es el botón principal. El mensaje de WhatsApp nombra el servicio
+  (`https://wa.me/<número>?text=…`); sin `WHATSAPP_NUMERO`, queda deshabilitado.
 - Estados: carga, **«Este servicio ya no está disponible»** con «Volver al catálogo» (404:
   no existe, está inactivo o su categoría está inactiva; también 400 si el id no es válido)
   y error con «Reintentar».
@@ -371,6 +373,42 @@ foto es de `localhost`/`127.0.0.1` y la API usa otro host (`10.0.2.2`). Con `adb
 (APK `creafacil-apk-usb`, API en `localhost`) o con una API publicada, la URL no cambia.
 
 > Para que un servicio aparezca, en el panel debe estar **activo** y su **categoría también**.
+
+## Pedir cotización (Fase 3 · subfase 3.4a · RF-06, RF-07, RN-01, RN-05)
+
+Ruta `/catalogo/servicios/:id/cotizar` (pública), desde «Pedir cotización» en la ficha.
+La app **no calcula precios**: el valor estimado siempre lo devuelve el servidor.
+
+- **Complejidad** baja, media o alta (`CfSelectButton`) con una explicación breve de cada una.
+- **Cantidad** de 1 a 100.
+- **Medidas** opcionales (ancho y alto en cm, punto decimal, hasta 99999.99): se guardan para
+  la administradora, pero **no cambian el estimado** (así se indica en pantalla).
+- **Materiales**: casillas (`CfCheckbox`) con los `materialesCotizables` de la ficha, todos
+  marcados por defecto; hay que dejar al menos uno. Se envían en `materialIds`.
+  Con un backend anterior que no envía la lista, se avisa de que se usan los materiales
+  habituales y **no** se envía `materialIds` (el servidor usa toda la receta).
+- **Detalles del diseño** (`CfTextarea`, hasta 2000 caracteres): opcionales para calcular (no
+  se envían) y **obligatorios para enviar** (mínimo 10: «Este campo es obligatorio» o el
+  mensaje de longitud mínima).
+- **«Calcular estimado»** (sin sesión): muestra «Estimado: $ X» con la etiqueta «Estimada» y la
+  nota de RN-01 «Es un valor aproximado. El precio final lo confirma la administradora.», sin
+  desglose. Si cambia algún dato, el estimado anterior se oculta. Errores: 422 → «Este servicio
+  se cotiza por WhatsApp.» con el botón de WhatsApp; 429 → «Hiciste muchos cálculos seguidos.
+  Espera un minuto y vuelve a intentarlo.»; 400 → el mensaje en su campo (incluido
+  `materialIds.<n>` bajo los materiales); sin conexión → mensaje claro.
+- **«Enviar solicitud de cotización»** exige sesión. Sin ella, lo escrito se guarda en memoria
+  (`borradoresCotizacionProvider`), se va a `/acceso?desde=…/cotizar` (o a crear una cuenta) y,
+  al entrar, se vuelve al formulario con los mismos datos. Tras el 201 se ve «Tu cotización se
+  envió. La administradora la revisará.» con el estado **«Pendiente»** y el estimado.
+- Diseño: una columna de hasta 760 px; en móvil las opciones, las medidas y los botones se
+  apilan; desde 600 px van en fila.
+
+**API consumida:** `GET /catalogo/servicios/:id` (`cotizable`, `materialesCotizables?:
+[{id, nombre}]`); `POST /cotizaciones/calcular` (público, 30 por minuto) `{servicioId,
+complejidad, cantidad, anchoCm?, altoCm?, materialIds?}` → `{valorEstimado, esEstimada}`;
+`POST /cotizaciones` (cliente) con `detallesDiseno` → 201 vista del cliente sin desglose.
+
+**Pendiente (3.4b):** «Mis cotizaciones» (listar, ver el detalle, aceptar o rechazar).
 
 ## Identidad visual
 

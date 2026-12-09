@@ -91,6 +91,8 @@ class FichaServicio {
     this.materialesHabituales = const [],
     this.fotos = const [],
     this.precioDesde,
+    this.cotizable = false,
+    this.materialesCotizables,
   });
 
   final String id;
@@ -110,10 +112,36 @@ class FichaServicio {
   /// Precio referencial «desde» en céntimos o `null` si no existe.
   final Precio? precioDesde;
 
+  /// `true` si el servidor dice que el servicio se puede cotizar en la app
+  /// (tiene receta completa). Si falta en la respuesta, es `false` [RF-06].
+  final bool cotizable;
+
+  /// Materiales de la receta que la clienta puede elegir al cotizar [RF-06].
+  ///
+  /// `null` si el servidor no envía el campo (versión anterior de la API):
+  /// entonces la app no envía `materialIds` y el servidor usa toda la receta.
+  final List<MaterialCotizable>? materialesCotizables;
+
   String? get portadaUrl => fotos.isEmpty ? null : fotos.first;
 
   /// «Desde $ 120,50 (referencial)» o `null` (RN-01).
   String? get textoPrecio => textoPrecioReferencial(precioDesde);
+
+  /// Se muestra «Pedir cotización» solo si el servidor lo permite y, con la
+  /// API nueva, si hay al menos un material para elegir. Si no, «Este
+  /// servicio se cotiza por WhatsApp».
+  bool get sePuedeCotizar =>
+      cotizable &&
+      (materialesCotizables == null || materialesCotizables!.isNotEmpty);
+}
+
+/// Material que la clienta puede elegir al cotizar: solo id y nombre, sin
+/// cantidades ni precios (RN-01, RF-07).
+class MaterialCotizable {
+  const MaterialCotizable({required this.id, required this.nombre});
+
+  final String id;
+  final String nombre;
 }
 
 /// Contrato del acceso al catálogo público (`GET /catalogo`).

@@ -17,6 +17,8 @@ class ComponentesPage extends StatefulWidget {
 class _ComponentesPageState extends State<ComponentesPage> {
   bool _cargando = false;
   bool _mensajeVisible = true;
+  int _opcion = 1;
+  bool _marcada = true;
 
   void _avisar(String texto) {
     ScaffoldMessenger.of(context)
@@ -267,6 +269,36 @@ class _ComponentesPageState extends State<ComponentesPage> {
                           },
                         ),
                       ),
+                    ],
+                  ),
+                ),
+                separacion,
+                CfCard(
+                  title: 'CfSelectButton, CfCheckbox y CfTextarea',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CfSelectButton<int>(
+                        label: 'Opciones excluyentes',
+                        value: _opcion,
+                        onChanged: (v) => setState(() => _opcion = v),
+                        options: const [
+                          CfSelectOption(
+                            value: 1,
+                            label: 'Una',
+                            description: 'Explicación breve',
+                          ),
+                          CfSelectOption(value: 2, label: 'Dos'),
+                        ],
+                      ),
+                      SizedBox(height: tokens.espacioLg),
+                      CfCheckbox(
+                        label: 'Casilla de verificación',
+                        value: _marcada,
+                        onChanged: (v) => setState(() => _marcada = v),
+                      ),
+                      SizedBox(height: tokens.espacioLg),
+                      const CfTextarea(label: 'Texto largo'),
                     ],
                   ),
                 ),
