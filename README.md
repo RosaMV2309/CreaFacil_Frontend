@@ -408,7 +408,33 @@ La app **no calcula precios**: el valor estimado siempre lo devuelve el servidor
 complejidad, cantidad, anchoCm?, altoCm?, materialIds?}` → `{valorEstimado, esEstimada}`;
 `POST /cotizaciones` (cliente) con `detallesDiseno` → 201 vista del cliente sin desglose.
 
-**Pendiente (3.4b):** «Mis cotizaciones» (listar, ver el detalle, aceptar o rechazar).
+Tras el envío, el botón **«Ver mis cotizaciones»** lleva a la lista de la subfase 3.4b.
+
+## Mis cotizaciones (Fase 3 · subfase 3.4b · RF-09, RF-12, RN-01, RN-05)
+
+- **Dónde está:** en el inicio, botón **«Mis cotizaciones»** (debajo de «Explorar el catálogo»)
+  y el ícono de cotización del AppBar; también «Ver mis cotizaciones» tras enviar una cotización.
+  Rutas: `/mis-cotizaciones` y `/mis-cotizaciones/:id` (hijas del inicio: «Atrás» vuelve un nivel).
+- **Exige sesión:** sin ella, el router lleva a `/acceso?desde=/mis-cotizaciones…` y vuelve tras
+  iniciar sesión (`Rutas.esProtegida`, que también cubre las rutas hijas).
+- **Lista:** servicio, fecha de solicitud, valor («Precio final: $ X» si la administradora lo
+  confirmó; si no, «Estimado: $ X») y estado con `CfTag`: Pendiente → «En revisión», Enviada →
+  «Lista para responder», «Aceptada», «Rechazada». Botón «Recargar», deslizar para actualizar,
+  «Cargar más» (10 por página), vacío («Aún no tienes cotizaciones» + «Ir al catálogo») y error
+  con «Reintentar».
+- **Detalle (sin desglose):** complejidad, cantidad, medidas, detalles del diseño, fechas y las
+  observaciones de la administradora si existen. RN-01: si es estimada, «Es un valor aproximado.
+  El precio final lo confirma la administradora.»; con precio final, «Precio confirmado por la
+  administradora».
+- **Responder (solo en «Lista para responder»):** «Aceptar» (principal) y «Rechazar» (secundario),
+  cada uno con diálogo de confirmación. Éxito → mensaje y recarga; 409 → «La cotización cambió de
+  estado» con el mensaje del servidor y recarga; 404 → «No encontramos esta cotización»; sin
+  conexión → `CfMessage` de error y los botones siguen disponibles.
+- La app no calcula precios ni decide qué estado admite cada acción: lo valida el servidor.
+
+**API consumida:** `GET /cotizaciones?pagina&porPagina` → `{datos, paginacion}`;
+`GET /cotizaciones/:id` (404 si es ajena); `PATCH /cotizaciones/:id/aceptar` y `/rechazar`
+(solo desde ENVIADA; 409 si no). Todas con sesión de CLIENTE.
 
 ## Identidad visual
 
