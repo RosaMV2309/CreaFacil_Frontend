@@ -436,6 +436,52 @@ Tras el envío, el botón **«Ver mis cotizaciones»** lleva a la lista de la su
 `GET /cotizaciones/:id` (404 si es ajena); `PATCH /cotizaciones/:id/aceptar` y `/rechazar`
 (solo desde ENVIADA; 409 si no). Todas con sesión de CLIENTE.
 
+## Solicitudes (Fase 4 · subfase 4.3a · RF-10, RF-14, RN-01, RN-05)
+
+- **Pedir cotización ahora envía una SOLICITUD:** además de lo anterior, pide la **fecha deseada**
+  (calendario desde mañana y hasta dos años; el servidor la vuelve a comprobar con la hora de
+  Ecuador) y admite **imágenes de referencia** opcionales: hasta 5, desde la **galería** o la
+  **cámara** (`image_picker`, Android y web), con vista previa y botón para quitar cada una. Aviso:
+  «Hasta 10 MB por imagen; se ajustan solas y se quita la ubicación.» Las de más de 10 MB se
+  descartan con un aviso. El envío es `multipart/form-data` a `POST /solicitudes` con los datos de
+  la cotización (complejidad, cantidad, medidas y `materialIds` repetidos); la descripción es el
+  campo «Detalles del diseño». La fecha y las imágenes se conservan si hay que iniciar sesión.
+- **Servicios no cotizables:** la ficha mantiene WhatsApp y añade **«Enviar solicitud»**
+  (`/catalogo/servicios/:id/solicitar`, protegida): descripción, fecha e imágenes, sin cotización,
+  con el aviso de que la administradora responderá con un precio.
+- **Éxito:** «Tu solicitud se envió. La administradora la revisará y te responderá.» con el estado,
+  el estimado (si lo hay) y el botón **«Ver mis solicitudes»**.
+- **Errores:** 400 por campo (`descripcion`, `fechaDeseada`, `imagenes` / `imagenes.<n>`) bajo cada
+  campo; 413 (imagen demasiado grande) en la sección de imágenes; 422 `NO_COTIZABLE` con WhatsApp.
+- **Mis solicitudes** (`/mis-solicitudes` y `/mis-solicitudes/:id`, protegidas): lista paginada
+  con servicio, fecha deseada, estado y valor («Sin precio todavía» si no hay cotización). El
+  detalle muestra la descripción, las **imágenes** (enlaces temporales del servidor con
+  `Image.network`; si una falla —por ejemplo, porque caducó— se pide otra vez el detalle una vez y
+  queda el botón «Volver a cargar las imágenes»), la **cotización** con las notas de RN-01 y
+  «Aceptar»/«Rechazar» si está enviada (los mismos de la 3.4b) y **«Ver pedido»** si ya hay pedido.
+
+**API consumida:** `POST /solicitudes` (multipart: `servicioId`, `descripcion`, `fechaDeseada`,
+`imagenes` ×5, y `complejidad`, `cantidad`, `anchoCm?`, `altoCm?`, `materialIds` si es cotizable);
+`GET /solicitudes?pagina&porPagina`; `GET /solicitudes/:id` (con `imagenes [{id, orden, url,
+caducaEn}]` y `pedido {id, estado} | null`); `PATCH /cotizaciones/:id/aceptar|rechazar`.
+
+## Mis pedidos (Fase 4 · subfase 4.3a · RF-14, RN-02, RN-05)
+
+- **Dónde está:** en el inicio, botones **«Mis solicitudes»**, **«Mis cotizaciones»** y
+  **«Mis pedidos»** (los tres exigen sesión y vuelven tras iniciarla). Rutas `/mis-pedidos` y
+  `/mis-pedidos/:id`.
+- **Lista:** servicio, **precio acordado**, fecha de entrega prevista y estado con `CfTag`
+  (Pendiente, En proceso, Listo, Entregado, Cancelado); filtro por estado con chips (el filtro lo
+  aplica el servidor), «Cargar más» (10 por página), recargar y estados vacío y de error.
+- **Detalle:** «Precio acordado» (RN-02: el que guardó el servidor; no cambia aunque cambien los
+  costos), fechas de inicio y entrega previstas, duración, fecha de entrega real y la **línea de
+  tiempo del historial** con los comentarios de cada cambio. Enlace «Ver la solicitud» si viene de
+  una solicitud. 404 → «No encontramos este pedido».
+- La app no calcula precios ni decide transiciones de estado: solo muestra lo que envía la API.
+
+**API consumida:** `GET /pedidos?estado&pagina&porPagina` y `GET /pedidos/:id` (con
+`historial [{estadoAnterior, estadoNuevo, comentario, fecha}]`), con sesión de CLIENTE.
+
 ## Identidad visual
 
 Solo se usan los colores de la paleta oficial, definidos en `lib/core/theme/app_colors.dart`:
