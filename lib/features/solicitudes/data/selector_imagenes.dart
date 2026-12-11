@@ -36,12 +36,21 @@ class SelectorImagenesPicker implements SelectorImagenes {
             ? [?await _picker.pickImage(source: ImageSource.gallery)]
             : await _picker.pickMultiImage(limit: maximo),
     };
+    final elegidos = archivos.take(maximo).toList();
     return [
-      for (final archivo in archivos.take(maximo))
+      for (var i = 0; i < elegidos.length; i++)
         ImagenReferencia(
-          nombre: archivo.name,
-          bytes: await archivo.readAsBytes(),
+          nombre: nombreDe(elegidos[i], i),
+          bytes: await elegidos[i].readAsBytes(),
         ),
     ];
+  }
+
+  /// Nombre del archivo; si la plataforma no lo da, el de la ruta o uno
+  /// genérico (el servidor identifica la imagen por su contenido).
+  static String nombreDe(XFile archivo, int indice) {
+    final origen = archivo.name.isNotEmpty ? archivo.name : archivo.path;
+    final nombre = origen.split(RegExp(r'[\\/]')).last;
+    return nombre.isNotEmpty ? nombre : 'imagen-${indice + 1}.jpg';
   }
 }
