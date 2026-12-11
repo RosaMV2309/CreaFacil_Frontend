@@ -25,6 +25,10 @@ class InicioPage extends StatelessWidget {
   /// Clave del acceso a «Mis cotizaciones» (RF-09).
   static const claveMisCotizaciones = ValueKey('inicio-mis-cotizaciones');
 
+  /// Accesos a «Mis solicitudes» y «Mis pedidos» (RF-10, RF-14).
+  static const claveMisSolicitudes = ValueKey('inicio-mis-solicitudes');
+  static const claveMisPedidos = ValueKey('inicio-mis-pedidos');
+
   /// Lado del logotipo completo según el tamaño de pantalla [RNF-05].
   static double tamanoLogo(TamanoPantalla tamano) => switch (tamano) {
     TamanoPantalla.movil => 180,
@@ -84,14 +88,38 @@ class InicioPage extends StatelessWidget {
                           onPressed: () => context.go(Rutas.catalogo),
                         ),
                         SizedBox(height: tokens.espacioMd),
-                        CfButton(
-                          key: claveMisCotizaciones,
-                          label: 'Mis cotizaciones',
-                          icon: Icons.request_quote_outlined,
-                          variant: CfButtonVariant.outlined,
-                          expanded: movil,
-                          // Protegida: sin sesión pide iniciarla y vuelve.
-                          onPressed: () => context.go(Rutas.misCotizaciones),
+                        // Protegidas: sin sesión piden iniciarla y vuelven.
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: tokens.espacioSm,
+                          runSpacing: tokens.espacioSm,
+                          children: [
+                            CfButton(
+                              key: claveMisSolicitudes,
+                              label: 'Mis solicitudes',
+                              icon: Icons.assignment_outlined,
+                              variant: CfButtonVariant.outlined,
+                              expanded: movil,
+                              onPressed: () => context.go(Rutas.misSolicitudes),
+                            ),
+                            CfButton(
+                              key: claveMisCotizaciones,
+                              label: 'Mis cotizaciones',
+                              icon: Icons.request_quote_outlined,
+                              variant: CfButtonVariant.outlined,
+                              expanded: movil,
+                              onPressed: () =>
+                                  context.go(Rutas.misCotizaciones),
+                            ),
+                            CfButton(
+                              key: claveMisPedidos,
+                              label: 'Mis pedidos',
+                              icon: Icons.inventory_2_outlined,
+                              variant: CfButtonVariant.outlined,
+                              expanded: movil,
+                              onPressed: () => context.go(Rutas.misPedidos),
+                            ),
+                          ],
                         ),
                         SizedBox(height: tokens.espacioMd),
                         BotonWhatsApp(expanded: movil),

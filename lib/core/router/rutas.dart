@@ -32,19 +32,51 @@ abstract final class Rutas {
   static String miCotizacion(String id) =>
       '$misCotizaciones/${Uri.encodeComponent(id)}';
 
+  /// «Enviar solicitud» de un servicio sin cotización en la app. Exige
+  /// sesión (RF-10, RN-05).
+  static String solicitarServicio(String id) =>
+      '${servicioCatalogo(id)}/$segmentoSolicitar';
+
+  static const segmentoSolicitar = 'solicitar';
+
+  /// «Mis solicitudes». Exige sesión (RF-10, RF-14, RN-05).
+  static const misSolicitudes = '/mis-solicitudes';
+
+  /// Detalle de una solicitud propia. Exige sesión.
+  static String miSolicitud(String id) =>
+      '$misSolicitudes/${Uri.encodeComponent(id)}';
+
+  /// «Mis pedidos». Exige sesión (RF-14, RN-05).
+  static const misPedidos = '/mis-pedidos';
+
+  /// Detalle de un pedido propio. Exige sesión.
+  static String miPedido(String id) => '$misPedidos/${Uri.encodeComponent(id)}';
+
   /// Catálogo de componentes Cf*. Solo existe en modo debug.
   static const componentes = '/dev/componentes';
 
   /// Rutas que exigen la sesión iniciada.
-  static const protegidas = {perfil, perfilEditar, misCotizaciones};
+  static const protegidas = {
+    perfil,
+    perfilEditar,
+    misCotizaciones,
+    misSolicitudes,
+    misPedidos,
+  };
 
   /// Prefijos cuyas rutas hijas también exigen sesión.
-  static const prefijosProtegidos = {'$misCotizaciones/'};
+  static const prefijosProtegidos = {
+    '$misCotizaciones/',
+    '$misSolicitudes/',
+    '$misPedidos/',
+  };
 
   /// `true` si [ruta] exige la sesión iniciada.
   static bool esProtegida(String ruta) =>
       protegidas.contains(ruta) ||
-      prefijosProtegidos.any((prefijo) => ruta.startsWith(prefijo));
+      prefijosProtegidos.any((prefijo) => ruta.startsWith(prefijo)) ||
+      (ruta.startsWith('$catalogo/servicios/') &&
+          ruta.endsWith('/$segmentoSolicitar'));
 
   /// Rutas que no tienen sentido con la sesión iniciada.
   static const soloSinSesion = {acceso, registro};

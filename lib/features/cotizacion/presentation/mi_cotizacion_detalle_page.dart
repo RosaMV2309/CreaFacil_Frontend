@@ -5,12 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/design_system/cf_components.dart';
 import '../../../core/network/red.dart';
 import '../../../core/router/rutas.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/responsive_layout.dart';
 import '../../autenticacion/presentation/widgets/cuenta_widgets.dart';
 import '../domain/mis_cotizaciones.dart';
 import 'mis_cotizaciones_providers.dart';
 import 'widgets/comunes_mis_cotizaciones.dart';
+import 'widgets/respuesta_cotizacion.dart';
 
 /// Detalle de una cotización de la clienta, SIN desglose, con «Aceptar» y
 /// «Rechazar» cuando está enviada [RF-09][RF-12][RN-01][RN-05][RNF-05].
@@ -20,23 +20,19 @@ class MiCotizacionDetallePage extends ConsumerStatefulWidget {
   final String cotizacionId;
 
   static const titulo = 'Detalle de la cotización';
-  static const textoNoEncontrada = 'No encontramos esta cotización';
-  static const notaEstimada =
-      'Es un valor aproximado. El precio final lo confirma la administradora.';
-  static const notaConfirmada = 'Precio confirmado por la administradora';
+  static const textoNoEncontrada = TextosCotizacionCliente.textoNoEncontrada;
+  static const notaEstimada = TextosCotizacionCliente.notaEstimada;
+  static const notaConfirmada = TextosCotizacionCliente.notaConfirmada;
   static const mensajeConfirmarAceptar =
-      'Al aceptarla, la administradora podrá convertirla en pedido.';
+      TextosCotizacionCliente.mensajeConfirmarAceptar;
   static const mensajeConfirmarRechazar =
-      'Si la rechazas, ya no podrás aceptarla. Puedes pedir una nueva '
-      'cotización cuando quieras.';
-  static const textoAceptada =
-      'Aceptaste la cotización. La administradora podrá convertirla en '
-      'pedido.';
-  static const textoRechazada = 'Rechazaste la cotización.';
+      TextosCotizacionCliente.mensajeConfirmarRechazar;
+  static const textoAceptada = TextosCotizacionCliente.textoAceptada;
+  static const textoRechazada = TextosCotizacionCliente.textoRechazada;
   static const anchoMaximo = 760.0;
 
-  static const claveAceptar = ValueKey('mi-cotizacion-aceptar');
-  static const claveRechazar = ValueKey('mi-cotizacion-rechazar');
+  static const claveAceptar = TextosCotizacionCliente.claveAceptar;
+  static const claveRechazar = TextosCotizacionCliente.claveRechazar;
   static const claveMensaje = ValueKey('mi-cotizacion-mensaje');
   static const claveObservaciones = ValueKey('mi-cotizacion-observaciones');
 
@@ -60,65 +56,30 @@ class _MiCotizacionDetallePageState
   }
 
   Future<void> _responder({required bool aceptar}) async {
-    final confirmado = await CfConfirmDialog.mostrar(
-      context,
-      titulo: aceptar ? '¿Aceptar la cotización?' : '¿Rechazar la cotización?',
-      mensaje: aceptar
-          ? MiCotizacionDetallePage.mensajeConfirmarAceptar
-          : MiCotizacionDetallePage.mensajeConfirmarRechazar,
-      textoConfirmar: aceptar ? 'Aceptar' : 'Rechazar',
-      peligro: !aceptar,
-      icono: aceptar ? Icons.check_circle_outline_rounded : null,
-    );
-    if (!confirmado || !mounted) {
-      return;
-    }
-    setState(() {
-      _procesando = true;
-      _aviso = null;
-    });
     final repositorio = ref.read(misCotizacionesRepositoryProvider);
-    _Aviso aviso;
-    var recargar = true;
-    try {
-      await (aceptar ? repositorio.aceptar(_id) : repositorio.rechazar(_id));
-      aviso = (
-        severidad: CfMessageSeverity.success,
-        titulo: null,
-        texto: aceptar
-            ? MiCotizacionDetallePage.textoAceptada
-            : MiCotizacionDetallePage.textoRechazada,
-      );
-    } on ApiException catch (error) {
-      if (error.estadoHttp == 409) {
-        aviso = (
-          severidad: CfMessageSeverity.warning,
-          titulo: 'La cotización cambió de estado',
-          texto: error.mensaje,
-        );
-      } else if (error.tipo == TipoErrorApi.noEncontrado) {
-        aviso = (
-          severidad: CfMessageSeverity.error,
-          titulo: null,
-          texto: MiCotizacionDetallePage.textoNoEncontrada,
-        );
-      } else {
-        recargar = false;
-        aviso = (
-          severidad: CfMessageSeverity.error,
-          titulo: 'No se pudo enviar tu respuesta',
-          texto: error.mensaje,
-        );
-      }
-    }
-    if (!mounted) {
+    final aviso = await responderCotizacion(
+      context,
+      repositorio,
+      _id,
+      aceptar: aceptar,
+      // «Procesando» solo después de confirmar en el diálogo.
+      alConfirmar: () => setState(() {
+        _procesando = true;
+        _aviso = null;
+      }),
+    );
+    if (aviso == null || !mounted) {
       return;
     }
     setState(() {
       _procesando = false;
-      _aviso = aviso;
+      _aviso = (
+        severidad: aviso.severidad,
+        titulo: aviso.titulo,
+        texto: aviso.texto,
+      );
     });
-    if (recargar) {
+    if (aviso.recargar) {
       _recargar();
     }
   }
@@ -193,7 +154,7 @@ class _MiCotizacionDetallePageState
                   ),
                   SizedBox(height: tokens.espacioLg),
                 ],
-                _Resumen(cotizacion: c),
+                ResumenCotizacionCliente(cotizacion: c),
                 SizedBox(height: tokens.espacioLg),
                 _DatosPedido(cotizacion: c),
                 if (c.observacionesAdmin != null) ...[
@@ -209,7 +170,7 @@ class _MiCotizacionDetallePageState
                 ],
                 if (c.sePuedeResponder) ...[
                   SizedBox(height: tokens.espacioLg),
-                  _Acciones(
+                  AccionesResponderCotizacion(
                     movil: movil,
                     procesando: _procesando,
                     alAceptar: () => _responder(aceptar: true),
@@ -220,76 +181,6 @@ class _MiCotizacionDetallePageState
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Servicio, estado, valor y nota de RN-01.
-class _Resumen extends StatelessWidget {
-  const _Resumen({required this.cotizacion});
-
-  final CotizacionCliente cotizacion;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = CfTokens.of(context);
-    final textos = Theme.of(context).textTheme;
-    final c = cotizacion;
-    final confirmada = c.precioFinal != null && !c.esEstimada;
-    return CfCard(
-      variant: CfCardVariant.pastel,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: tokens.espacioSm,
-            runSpacing: tokens.espacioXs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(c.servicioNombre, style: textos.titleLarge),
-              ),
-              EtiquetaEstadoCotizacion(estado: c.estado),
-            ],
-          ),
-          SizedBox(height: tokens.espacioMd),
-          Text(
-            FormatoMisCotizaciones.valor(c),
-            style: textos.headlineSmall?.copyWith(
-              color: AppColors.complementario,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          if (c.precioFinal != null)
-            Text(
-              'Estimado inicial: ${c.valorEstimado.formateado}',
-              style: textos.bodySmall,
-            ),
-          SizedBox(height: tokens.espacioXs),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                confirmada
-                    ? Icons.verified_outlined
-                    : Icons.info_outline_rounded,
-                size: 18,
-                color: AppColors.complementario,
-              ),
-              SizedBox(width: tokens.espacioXs),
-              Expanded(
-                child: Text(
-                  confirmada
-                      ? MiCotizacionDetallePage.notaConfirmada
-                      : MiCotizacionDetallePage.notaEstimada,
-                  style: textos.bodyMedium,
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -348,61 +239,6 @@ class _Dato extends StatelessWidget {
           Text(valor, style: textos.bodyLarge),
         ],
       ),
-    );
-  }
-}
-
-/// «Aceptar» (principal) y «Rechazar» (secundario), solo en ENVIADA.
-class _Acciones extends StatelessWidget {
-  const _Acciones({
-    required this.movil,
-    required this.procesando,
-    required this.alAceptar,
-    required this.alRechazar,
-  });
-
-  final bool movil;
-  final bool procesando;
-  final VoidCallback alAceptar;
-  final VoidCallback alRechazar;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = CfTokens.of(context);
-    final aceptar = CfButton(
-      key: MiCotizacionDetallePage.claveAceptar,
-      label: 'Aceptar',
-      icon: Icons.check_rounded,
-      expanded: movil,
-      loading: procesando,
-      onPressed: alAceptar,
-    );
-    final rechazar = CfButton(
-      key: MiCotizacionDetallePage.claveRechazar,
-      label: 'Rechazar',
-      icon: Icons.close_rounded,
-      variant: CfButtonVariant.outlined,
-      expanded: movil,
-      onPressed: procesando ? null : alRechazar,
-    );
-    return CfCard(
-      title: '¿Qué quieres hacer?',
-      subtitle: 'La administradora ya revisó tu cotización.',
-      child: movil
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                aceptar,
-                SizedBox(height: tokens.espacioSm),
-                rechazar,
-              ],
-            )
-          : Wrap(
-              alignment: WrapAlignment.end,
-              spacing: tokens.espacioMd,
-              runSpacing: tokens.espacioSm,
-              children: [rechazar, aceptar],
-            ),
     );
   }
 }

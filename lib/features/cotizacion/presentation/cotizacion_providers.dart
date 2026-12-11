@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/red.dart';
+import '../../solicitudes/domain/solicitud.dart' show ImagenReferencia;
 import '../data/cotizacion_repository_impl.dart';
 import '../domain/cotizacion.dart';
 
@@ -18,6 +19,8 @@ class BorradorCotizacion {
     this.alto = '',
     this.detalles = '',
     this.materiales,
+    this.fechaDeseada,
+    this.imagenes = const [],
   });
 
   final Complejidad complejidad;
@@ -28,6 +31,11 @@ class BorradorCotizacion {
 
   /// Ids elegidos; `null` = todos (el valor por defecto).
   final Set<String>? materiales;
+
+  /// Fecha deseada e imágenes de referencia de la solicitud [RF-10]. Las
+  /// imágenes solo viven en memoria.
+  final DateTime? fechaDeseada;
+  final List<ImagenReferencia> imagenes;
 }
 
 /// Borradores por servicio. Vive mientras la app está abierta (no se
