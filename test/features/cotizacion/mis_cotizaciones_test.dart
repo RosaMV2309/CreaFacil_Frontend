@@ -19,6 +19,7 @@ import '../../helpers/cotizacion_falsa.dart';
 import '../../helpers/envolver.dart';
 import '../../helpers/mis_cotizaciones_falso.dart';
 import '../../helpers/sesion_falsa.dart';
+import '../../helpers/solicitudes_falso.dart';
 
 void main() {
   late RepositorioMisCotizacionesFalso repo;
@@ -211,12 +212,17 @@ void main() {
       final c = await abrir(
         tester,
         Rutas.cotizarServicio('srv-pinata-numeros'),
-        extra: [...catalogoSimulado(catalogo), ...cotizacionSimulada(cotizar)],
+        extra: [
+          ...catalogoSimulado(catalogo),
+          ...cotizacionSimulada(cotizar),
+          ...solicitudesSimuladas(RepositorioSolicitudesFalso()),
+        ],
       );
       await tester.enterText(
         find.byKey(PedirCotizacionPage.claveDetalles),
         'Piñata del número 5 en tonos rosados',
       );
+      await elegirFecha(tester, '20');
       await tocar(tester, find.text(PedirCotizacionPage.textoEnviar));
 
       await tocar(

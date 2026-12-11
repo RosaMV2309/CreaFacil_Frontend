@@ -35,6 +35,8 @@ class FichaServicioPage extends ConsumerWidget {
   static const claveColumnaDatos = ValueKey('ficha-datos');
   static const claveCotizar = ValueKey('ficha-cotizar');
   static const claveSoloWhatsApp = ValueKey('ficha-solo-whatsapp');
+  static const claveEnviarSolicitud = ValueKey('ficha-enviar-solicitud');
+  static const textoEnviarSolicitud = 'Enviar solicitud';
 
   /// Mensaje prellenado de WhatsApp con el nombre del servicio.
   static String mensajeWhatsApp(String servicio) =>
@@ -311,6 +313,17 @@ class _DatosFicha extends StatelessWidget {
             expanded: true,
             variant: CfButtonVariant.primary,
             mensaje: FichaServicioPage.mensajeWhatsApp(ficha.nombre),
+          ),
+          SizedBox(height: tokens.espacioSm),
+          // RF-10: también se puede dejar una solicitud con fecha e
+          // imágenes; la administradora responde con un precio (RF-11).
+          CfButton(
+            key: FichaServicioPage.claveEnviarSolicitud,
+            label: FichaServicioPage.textoEnviarSolicitud,
+            icon: Icons.send_rounded,
+            variant: CfButtonVariant.secondary,
+            expanded: true,
+            onPressed: () => context.go(Rutas.solicitarServicio(ficha.id)),
           ),
         ],
         if (secciones.isNotEmpty) ...[

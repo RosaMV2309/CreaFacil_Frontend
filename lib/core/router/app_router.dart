@@ -15,6 +15,11 @@ import '../../features/cotizacion/presentation/mis_cotizaciones_page.dart';
 import '../../features/cotizacion/presentation/pedir_cotizacion_page.dart';
 import '../../features/dev/presentation/componentes_page.dart';
 import '../../features/inicio/presentation/inicio_page.dart';
+import '../../features/pedidos/presentation/mi_pedido_detalle_page.dart';
+import '../../features/pedidos/presentation/mis_pedidos_page.dart';
+import '../../features/solicitudes/presentation/enviar_solicitud_page.dart';
+import '../../features/solicitudes/presentation/mi_solicitud_detalle_page.dart';
+import '../../features/solicitudes/presentation/mis_solicitudes_page.dart';
 import '../config/herramientas_dev.dart';
 import 'guardia_sesion.dart';
 import 'rutas.dart';
@@ -78,6 +83,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       servicioId: state.pathParameters['id']!,
                     ),
                   ),
+                  // Solicitud sin cotización (protegida: Rutas.esProtegida)
+                  // [RF-10].
+                  GoRoute(
+                    path: Rutas.segmentoSolicitar,
+                    builder: (context, state) => EnviarSolicitudPage(
+                      servicioId: state.pathParameters['id']!,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -93,6 +106,30 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => MiCotizacionDetallePage(
                   cotizacionId: state.pathParameters['id']!,
                 ),
+              ),
+            ],
+          ),
+          // «Mis solicitudes» y «Mis pedidos» (protegidas) [RF-10][RF-14].
+          GoRoute(
+            path: Rutas.misSolicitudes.substring(1),
+            builder: (context, state) => const MisSolicitudesPage(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => MiSolicitudDetallePage(
+                  solicitudId: state.pathParameters['id']!,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: Rutas.misPedidos.substring(1),
+            builder: (context, state) => const MisPedidosPage(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (context, state) =>
+                    MiPedidoDetallePage(pedidoId: state.pathParameters['id']!),
               ),
             ],
           ),

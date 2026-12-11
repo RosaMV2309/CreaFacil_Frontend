@@ -15,15 +15,21 @@ import '../../catalogo/domain/catalogo.dart';
 import '../../catalogo/presentation/catalogo_providers.dart';
 import '../../catalogo/presentation/ficha_servicio_page.dart';
 import '../../contacto/presentation/boton_whatsapp.dart';
-import '../domain/cotizacion.dart';
+import '../../solicitudes/domain/solicitud.dart';
+import '../../solicitudes/presentation/solicitudes_providers.dart';
+import '../../solicitudes/presentation/widgets/campos_solicitud.dart';
+import '../../solicitudes/presentation/widgets/exito_solicitud.dart';
 import 'cotizacion_providers.dart';
 
-/// «Pedir cotización» de un servicio [RF-06][RF-07][RN-01][RN-05][RNF-05].
+/// «Pedir cotización» de un servicio [RF-06][RF-07][RF-10][RN-01][RN-05]
+/// [RNF-05].
 ///
 /// - Calcular el estimado no pide sesión; el valor lo da siempre el servidor
 ///   (la app no calcula precios).
-/// - Enviar la solicitud exige sesión: sin ella, se guarda lo escrito, se va
-///   a iniciar sesión y se vuelve aquí con los mismos datos.
+/// - Enviar exige sesión: sin ella, se guarda lo escrito, se va a iniciar
+///   sesión y se vuelve aquí con los mismos datos. Se envía una SOLICITUD
+///   (`POST /solicitudes`) con la fecha deseada, las imágenes de referencia
+///   y los datos de la cotización estimada.
 class PedirCotizacionPage extends ConsumerWidget {
   const PedirCotizacionPage({required this.servicioId, super.key});
 
@@ -41,8 +47,9 @@ class PedirCotizacionPage extends ConsumerWidget {
   static const textoSinSesion =
       'Para enviar la solicitud debes iniciar sesión o crear una cuenta. '
       'Conservaremos lo que escribiste.';
-  static const textoExito =
-      'Tu cotización se envió. La administradora la revisará.';
+  static const textoExito = ExitoSolicitud.texto;
+  static const textoEnviarSolicitud = 'Enviar solicitud';
+  static const claveEnviarSolicitud = ValueKey('cotizar-enviar-solicitud');
   static const textoLimite =
       'Hiciste muchos cálculos seguidos. Espera un minuto y vuelve a '
       'intentarlo.';
@@ -113,10 +120,24 @@ class PedirCotizacionPage extends ConsumerWidget {
         CfEmptyState(
           icon: Icons.chat_outlined,
           title: textoWhatsApp,
-          message: 'Escríbenos y te daremos un precio según lo que necesites.',
-          action: BotonWhatsApp(
-            variant: CfButtonVariant.primary,
-            mensaje: FichaServicioPage.mensajeWhatsApp(datos.nombre),
+          message:
+              'Escríbenos o envía una solicitud y la administradora te '
+              'responderá con un precio.',
+          action: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              CfButton(
+                key: claveEnviarSolicitud,
+                label: textoEnviarSolicitud,
+                icon: Icons.send_rounded,
+                onPressed: () => context.go(Rutas.solicitarServicio(datos.id)),
+              ),
+              BotonWhatsApp(
+                mensaje: FichaServicioPage.mensajeWhatsApp(datos.nombre),
+              ),
+            ],
           ),
         ),
       );
@@ -161,7 +182,9 @@ class _FormularioCotizacionState extends ConsumerState<FormularioCotizacion> {
   ApiException? _error;
   bool _calculando = false;
   bool _enviando = false;
-  CotizacionEnviada? _enviada;
+  Solicitud? _enviada;
+  DateTime? _fecha;
+  List<ImagenReferencia> _imagenes = const [];
 
   FichaServicio get _ficha => widget.ficha;
 
@@ -182,6 +205,8 @@ class _FormularioCotizacionState extends ConsumerState<FormularioCotizacion> {
     _ancho = TextEditingController(text: borrador.ancho);
     _alto = TextEditingController(text: borrador.alto);
     _detalles = TextEditingController(text: borrador.detalles);
+    _fecha = borrador.fechaDeseada;
+    _imagenes = borrador.imagenes;
     // Solo se conservan ids que siguen siendo de la receta.
     _elegidos = borrador.materiales?.intersection({
       for (final m in _materiales) m.id,
@@ -208,6 +233,8 @@ class _FormularioCotizacionState extends ConsumerState<FormularioCotizacion> {
           alto: _alto.text,
           detalles: _detalles.text,
           materiales: _elegidos,
+          fechaDeseada: _fecha,
+          imagenes: _imagenes,
         ),
       );
 
@@ -314,9 +341,18 @@ class _FormularioCotizacionState extends ConsumerState<FormularioCotizacion> {
     _guardarBorrador();
     setState(() => _enviando = true);
     try {
+      final datos = _datos();
       final enviada = await ref
-          .read(cotizacionRepositoryProvider)
-          .crear(_datos());
+          .read(solicitudesRepositoryProvider)
+          .crear(
+            DatosSolicitud(
+              servicioId: _ficha.id,
+              descripcion: _detalles.text.trim(),
+              fechaDeseada: _fecha!,
+              imagenes: _imagenes,
+              cotizacion: datos,
+            ),
+          );
       ref.read(borradoresCotizacionProvider.notifier).descartar(_ficha.id);
       if (mounted) {
         setState(() => _enviada = enviada);
@@ -350,7 +386,31 @@ class _FormularioCotizacionState extends ConsumerState<FormularioCotizacion> {
               ),
               child: _enviada == null
                   ? _formularioCompleto(context, tamano)
-                  : _Exito(ficha: _ficha, cotizacion: _enviada!),
+                  : ExitoSolicitud(
+                      solicitud: _enviada!,
+                      servicioId: _ficha.id,
+                      extra: _enviada!.cotizacion == null
+                          ? null
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _ResultadoEstimado(
+                                  valor: _enviada!.cotizacion!.valorEstimado,
+                                ),
+                                SizedBox(height: tokens.espacioSm),
+                                CfButton(
+                                  key: PedirCotizacionPage
+                                      .claveVerMisCotizaciones,
+                                  label: 'Ver mis cotizaciones',
+                                  icon: Icons.request_quote_outlined,
+                                  variant: CfButtonVariant.outlined,
+                                  expanded: true,
+                                  onPressed: () =>
+                                      context.go(Rutas.misCotizaciones),
+                                ),
+                              ],
+                            ),
+                    ),
             ),
           ),
         );
@@ -491,8 +551,41 @@ class _FormularioCotizacionState extends ConsumerState<FormularioCotizacion> {
                     texto,
                     obligatorios: _detallesObligatorios,
                   ),
-                  errorText: _erroresServidor['detallesDiseno'],
+                  errorText:
+                      _erroresServidor['detallesDiseno'] ??
+                      _erroresServidor['descripcion'],
                   onChanged: (_) => _alCambiar(),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: tokens.espacioLg),
+          CfCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CampoFechaDeseada(
+                  ahora: ref.watch(relojProvider)(),
+                  initialValue: _fecha,
+                  obligatoria: () => _detallesObligatorios,
+                  errorServidor: _erroresServidor['fechaDeseada'],
+                  habilitado: !ocupado,
+                  alCambiar: (fecha) {
+                    setState(() => _fecha = fecha);
+                    _alCambiar();
+                  },
+                ),
+                SizedBox(height: tokens.espacioXl),
+                CampoImagenesReferencia(
+                  imagenes: _imagenes,
+                  habilitado: !ocupado,
+                  errorServidor: _error == null
+                      ? null
+                      : errorImagenesServidor(_error!),
+                  alCambiar: (imagenes) {
+                    setState(() => _imagenes = imagenes);
+                    _alCambiar();
+                  },
                 ),
               ],
             ),
@@ -696,88 +789,6 @@ class _ResultadoEstimado extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Confirmación tras el 201: estado «Pendiente» y estimado (RN-01).
-class _Exito extends StatelessWidget {
-  const _Exito({required this.ficha, required this.cotizacion});
-
-  final FichaServicio ficha;
-  final CotizacionEnviada cotizacion;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = CfTokens.of(context);
-    final textos = Theme.of(context).textTheme;
-    return CfCard(
-      key: PedirCotizacionPage.claveExito,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Icon(
-            Icons.check_circle_outline_rounded,
-            size: 56,
-            color: AppColors.complementario,
-          ),
-          SizedBox(height: tokens.espacioMd),
-          Semantics(
-            header: true,
-            liveRegion: true,
-            child: Text(
-              PedirCotizacionPage.textoExito,
-              textAlign: TextAlign.center,
-              style: textos.titleLarge,
-            ),
-          ),
-          SizedBox(height: tokens.espacioLg),
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: tokens.espacioSm,
-            runSpacing: tokens.espacioSm,
-            children: [
-              Text(
-                cotizacion.servicioNombre ?? ficha.nombre,
-                style: textos.titleSmall,
-              ),
-              Text('Estado:', style: textos.bodyMedium),
-              CfTag(
-                label: cotizacion.estado.etiqueta,
-                severity: CfTagSeverity.warning,
-                rounded: true,
-              ),
-            ],
-          ),
-          SizedBox(height: tokens.espacioLg),
-          _ResultadoEstimado(valor: cotizacion.valorEstimado),
-          SizedBox(height: tokens.espacioLg),
-          CfButton(
-            key: PedirCotizacionPage.claveVerMisCotizaciones,
-            label: 'Ver mis cotizaciones',
-            icon: Icons.request_quote_outlined,
-            expanded: true,
-            onPressed: () => context.go(Rutas.misCotizaciones),
-          ),
-          SizedBox(height: tokens.espacioSm),
-          CfButton(
-            label: 'Volver al servicio',
-            icon: Icons.arrow_back_rounded,
-            variant: CfButtonVariant.outlined,
-            expanded: true,
-            onPressed: () => context.go(Rutas.servicioCatalogo(ficha.id)),
-          ),
-          SizedBox(height: tokens.espacioSm),
-          CfButton(
-            label: 'Ver el catálogo',
-            icon: Icons.storefront_outlined,
-            variant: CfButtonVariant.text,
-            expanded: true,
-            onPressed: () => context.go(Rutas.catalogo),
-          ),
-        ],
       ),
     );
   }

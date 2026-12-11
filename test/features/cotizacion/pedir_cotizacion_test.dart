@@ -7,6 +7,10 @@ import 'package:creafacil_app/features/contacto/presentation/boton_whatsapp.dart
 import 'package:creafacil_app/features/cotizacion/domain/cotizacion.dart';
 import 'package:creafacil_app/features/cotizacion/presentation/cotizacion_providers.dart';
 import 'package:creafacil_app/features/cotizacion/presentation/pedir_cotizacion_page.dart';
+import 'package:creafacil_app/features/solicitudes/domain/solicitud.dart'
+    show ValidacionesSolicitud;
+import 'package:creafacil_app/features/solicitudes/presentation/widgets/campos_solicitud.dart';
+import 'package:creafacil_app/features/solicitudes/presentation/widgets/exito_solicitud.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,16 +19,21 @@ import '../../helpers/catalogo_falso.dart';
 import '../../helpers/cotizacion_falsa.dart';
 import '../../helpers/envolver.dart';
 import '../../helpers/sesion_falsa.dart';
+import '../../helpers/solicitudes_falso.dart';
 
 const _estimado = r'Estimado: $ 10,30';
 
 void main() {
   late RepositorioCatalogoFalso catalogo;
   late RepositorioCotizacionFalso cotizaciones;
+  late RepositorioSolicitudesFalso solicitudes;
+  late SelectorImagenesFalso solicitudesSelector;
 
   setUp(() {
     catalogo = RepositorioCatalogoFalso();
     cotizaciones = RepositorioCotizacionFalso();
+    solicitudes = RepositorioSolicitudesFalso();
+    solicitudesSelector = SelectorImagenesFalso();
   });
 
   Future<ProviderContainer> abrir(
@@ -41,6 +50,7 @@ void main() {
       extra: [
         ...catalogoSimulado(catalogo),
         ...cotizacionSimulada(cotizaciones),
+        ...solicitudesSimuladas(solicitudes, solicitudesSelector),
         whatsappNumeroProvider.overrideWithValue('593991234567'),
       ],
     );
@@ -310,11 +320,14 @@ void main() {
         'Números dorados con mi nombre',
       );
       await tocar(tester, casilla('Silicona'));
+      await elegirFecha(tester, '20');
+      solicitudesSelector.siguientes = [imagenPrueba('mural.jpg')];
+      await tocar(tester, find.byKey(CampoImagenesReferencia.claveGaleria));
       await enviar(tester);
 
       final destino = Rutas.cotizarServicio('srv-pinata-numeros');
       expect(rutaActual(c), Rutas.accesoDesde(destino));
-      expect(cotizaciones.creadas, isEmpty);
+      expect(solicitudes.creadas, isEmpty);
 
       await c
           .read(sesionControllerProvider.notifier)
@@ -328,13 +341,22 @@ void main() {
       expect(tester.widget<CfCheckbox>(casilla('Silicona')).value, isFalse);
       expect(tester.widget<CfCheckbox>(casilla('Fomix')).value, isTrue);
       expect(find.text(PedirCotizacionPage.textoSinSesion), findsNothing);
+      // También se conservan la fecha y la imagen.
+      expect(find.text('20/11/2026'), findsOneWidget);
+      expect(
+        find.text('1 de 5. ${ValidacionesSolicitud.avisoImagenes}'),
+        findsOneWidget,
+      );
 
       await enviar(tester);
-      final datos = cotizaciones.creadas.single;
+      final solicitud = solicitudes.creadas.single;
+      final datos = solicitud.cotizacion!;
       expect(datos.complejidad, Complejidad.media);
       expect(datos.cantidad, 3);
       expect(datos.altoCm, '40');
       expect(datos.materialIds, ['mat-fomix', 'mat-crepe']);
+      expect(solicitud.fechaApi, '2026-11-20');
+      expect(solicitud.imagenes.single.nombre, 'mural.jpg');
       expect(find.text(PedirCotizacionPage.textoExito), findsOneWidget);
     });
 
@@ -344,6 +366,7 @@ void main() {
 
       await enviar(tester);
       expect(find.text(ValidacionesCotizacion.obligatorio), findsOneWidget);
+      expect(find.text(ValidacionesSolicitud.mensajeFecha), findsOneWidget);
 
       await tester.enterText(
         find.byKey(PedirCotizacionPage.claveDetalles),
@@ -354,23 +377,26 @@ void main() {
         find.text(ValidacionesCotizacion.mensajeDetallesMinimo),
         findsOneWidget,
       );
-      expect(cotizaciones.creadas, isEmpty);
+      expect(solicitudes.creadas, isEmpty);
 
       await tester.enterText(
         find.byKey(PedirCotizacionPage.claveDetalles),
         'Piñata del número 5 en tonos rosados',
       );
+      await elegirFecha(tester, '20');
       await enviar(tester);
 
-      final datos = cotizaciones.creadas.single;
-      expect(datos.detallesDiseno, 'Piñata del número 5 en tonos rosados');
-      expect(
-        datos.aJson()['detallesDiseno'],
-        'Piñata del número 5 en tonos rosados',
-      );
-      expect(find.byKey(PedirCotizacionPage.claveExito), findsOneWidget);
+      final datos = solicitudes.creadas.single;
+      expect(datos.descripcion, 'Piñata del número 5 en tonos rosados');
+      expect(datos.imagenes, isEmpty);
+      final campos = {for (final e in datos.campos()) e.key: e.value};
+      expect(campos['descripcion'], 'Piñata del número 5 en tonos rosados');
+      expect(campos['fechaDeseada'], '2026-11-20');
+      expect(campos['complejidad'], 'BAJA');
+      expect(cotizaciones.creadas, isEmpty);
+      expect(find.byKey(ExitoSolicitud.clave), findsOneWidget);
       expect(find.text(PedirCotizacionPage.textoExito), findsOneWidget);
-      expect(find.text('Pendiente'), findsOneWidget);
+      expect(find.text('En revisión'), findsOneWidget);
       expect(find.text(_estimado), findsOneWidget);
       expect(find.text(PedirCotizacionPage.notaEstimado), findsOneWidget);
       expect(c.read(borradoresCotizacionProvider), isEmpty);
@@ -400,19 +426,28 @@ void main() {
     testWidgets('error del servidor al enviar se muestra en el campo', (
       tester,
     ) async {
-      cotizaciones.alCrear = (_) async =>
-          throw errorApi(400, 'VALIDACION', 'Datos no válidos.', [
-            {'campo': 'detallesDiseno', 'mensaje': 'Detalle rechazado'},
-          ]);
+      solicitudes.errorAlCrear = errorApi(
+        400,
+        'VALIDACION',
+        'Datos no válidos.',
+        [
+          {'campo': 'descripcion', 'mensaje': 'Detalle rechazado'},
+          {'campo': 'fechaDeseada', 'mensaje': 'Fecha rechazada'},
+          {'campo': 'imagenes.0', 'mensaje': 'La imagen 1 no es válida'},
+        ],
+      );
       final c = await abrirFormulario(tester, conSesion: true);
       await tester.enterText(
         find.byKey(PedirCotizacionPage.claveDetalles),
         'Un diseño muy bonito',
       );
+      await elegirFecha(tester, '20');
 
       await enviar(tester);
 
       expect(find.text('Detalle rechazado'), findsOneWidget);
+      expect(find.text('Fecha rechazada'), findsOneWidget);
+      expect(find.text('La imagen 1 no es válida'), findsOneWidget);
       expect(find.text(PedirCotizacionPage.textoExito), findsNothing);
       // El borrador se conserva por si hay que volver a entrar.
       expect(
