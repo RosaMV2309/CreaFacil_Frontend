@@ -1,6 +1,9 @@
 import '../../catalogo/domain/precio.dart';
+import '../../pagos/domain/pago.dart' show EstadoAnticipo, ResumenPagos;
 
 export '../../catalogo/domain/precio.dart';
+export '../../pagos/domain/pago.dart'
+    show EstadoAnticipo, EstadoSaldo, ResumenPagos;
 
 /// Estados de un pedido tal como los envía el servidor [RF-13][RF-14].
 ///
@@ -62,6 +65,10 @@ class PedidoCliente {
     this.cotizacionId,
     this.entregadoEn,
     this.historial = const [],
+    this.pagos,
+    this.ocupaAgenda = false,
+    this.anticipoVenceEn,
+    this.anticipoVencido = false,
   });
 
   final String id;
@@ -82,6 +89,22 @@ class PedidoCliente {
 
   /// Solo en el detalle; vacío en el listado.
   final List<CambioPedido> historial;
+
+  /// Anticipo, saldo y lo pagado, calculados por el servidor (`null` si la
+  /// API aún no los envía).
+  final ResumenPagos? pagos;
+
+  /// RN-06 (propuesta): la fecha se reserva al confirmarse el anticipo.
+  final bool ocupaAgenda;
+  final DateTime? anticipoVenceEn;
+
+  /// Solo aviso: el servidor no cancela nada por el plazo.
+  final bool anticipoVencido;
+
+  /// `true` si falta pagar el anticipo y el pedido sigue vigente.
+  bool get anticipoPendiente =>
+      estado != EstadoPedido.cancelado &&
+      pagos?.estadoAnticipo == EstadoAnticipo.pendiente;
 }
 
 /// Página de `GET /pedidos`.

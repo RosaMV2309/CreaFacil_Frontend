@@ -15,6 +15,7 @@ import '../../features/cotizacion/presentation/mis_cotizaciones_page.dart';
 import '../../features/cotizacion/presentation/pedir_cotizacion_page.dart';
 import '../../features/dev/presentation/componentes_page.dart';
 import '../../features/inicio/presentation/inicio_page.dart';
+import '../../features/pagos/presentation/pago_pedido_page.dart';
 import '../../features/pedidos/presentation/mi_pedido_detalle_page.dart';
 import '../../features/pedidos/presentation/mis_pedidos_page.dart';
 import '../../features/solicitudes/presentation/enviar_solicitud_page.dart';
@@ -130,6 +131,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: ':id',
                 builder: (context, state) =>
                     MiPedidoDetallePage(pedidoId: state.pathParameters['id']!),
+                routes: [
+                  // Pago del anticipo con comprobante (protegida).
+                  GoRoute(
+                    path: Rutas.segmentoPago,
+                    builder: (context, state) =>
+                        PagoPedidoPage(pedidoId: state.pathParameters['id']!),
+                  ),
+                ],
               ),
             ],
           ),

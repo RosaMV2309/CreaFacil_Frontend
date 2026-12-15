@@ -8,6 +8,7 @@ import '../../../core/router/rutas.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/responsive_layout.dart';
 import '../../autenticacion/presentation/widgets/cuenta_widgets.dart';
+import '../../pagos/presentation/widgets/tarjeta_pagos_pedido.dart';
 import '../domain/pedido.dart';
 import 'pedidos_providers.dart';
 import 'widgets/comunes_pedidos.dart';
@@ -124,6 +125,10 @@ class MiPedidoDetallePage extends ConsumerWidget {
                     ],
                   ),
                 ),
+                if (p.pagos != null) ...[
+                  SizedBox(height: tokens.espacioLg),
+                  TarjetaPagosPedido(pedido: p),
+                ],
                 SizedBox(height: tokens.espacioLg),
                 CfCard(
                   title: 'Fechas',

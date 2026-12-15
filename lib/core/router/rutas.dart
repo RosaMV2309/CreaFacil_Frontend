@@ -52,6 +52,12 @@ abstract final class Rutas {
   /// Detalle de un pedido propio. Exige sesión.
   static String miPedido(String id) => '$misPedidos/${Uri.encodeComponent(id)}';
 
+  /// «Pago del pedido»: anticipo, cuenta y comprobante. Exige sesión
+  /// (prefijo de «Mis pedidos», RN-05).
+  static String pagoPedido(String id) => '${miPedido(id)}/$segmentoPago';
+
+  static const segmentoPago = 'pago';
+
   /// Catálogo de componentes Cf*. Solo existe en modo debug.
   static const componentes = '/dev/componentes';
 

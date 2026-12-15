@@ -1,4 +1,5 @@
 import '../../../core/network/red.dart';
+import '../../pagos/data/pagos_repository_impl.dart';
 import '../domain/pedido.dart';
 
 /// Acceso a «Mis pedidos» (`/pedidos`, sesión de CLIENTE) [RF-14][RN-05].
@@ -95,6 +96,10 @@ abstract final class PedidoModelo {
       historial: historial is List
           ? [for (final c in historial) _cambio(c)]
           : const [],
+      pagos: PagosModelo.resumen(json['pagos']),
+      ocupaAgenda: json['ocupaAgenda'] == true,
+      anticipoVenceEn: instante(json['anticipoVenceEn']),
+      anticipoVencido: json['anticipoVencido'] == true,
     );
   }
 
