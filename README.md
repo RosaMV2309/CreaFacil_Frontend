@@ -482,6 +482,36 @@ caducaEn}]` y `pedido {id, estado} | null`); `PATCH /cotizaciones/:id/aceptar|re
 **API consumida:** `GET /pedidos?estado&pagina&porPagina` y `GET /pedidos/:id` (con
 `historial [{estadoAnterior, estadoNuevo, comentario, fecha}]`), con sesión de CLIENTE.
 
+## Pagar anticipo (Fase 4 · subfase 4.7 · borrador DERCAS v1.1 · RN-01, RN-02, RN-05, RNF-01, RNF-05, RF-24)
+
+La app **no cobra ni mueve dinero**: la clienta transfiere desde su banco (o paga en efectivo coordinando
+con el negocio), sube el comprobante y la administradora lo revisa en el panel. **Depende del Backend PR #20**
+(pagos, con migración: tras integrarlo, `npm run db:deploy`).
+
+- **Mis pedidos:** en la lista, `CfTag` **«Anticipo pendiente»** si falta el anticipo y el pedido no está
+  cancelado. En el detalle, tarjeta **«Pagos»**: anticipo (con su porcentaje), saldo al entregar y total pagado,
+  cada uno con su estado; plazo («Paga el anticipo antes del…») o aviso **informativo** si venció; botón
+  **«Pagar anticipo»** (o «Ver pagos del pedido» en los demás casos).
+- **Pantalla «Pago del pedido»** (`/mis-pedidos/:id/pago`, exige sesión): «Anticipo del 50 %: $ X» destacado
+  (el porcentaje y los montos vienen del servidor), saldo a pagar al entregar, **datos de la cuenta** (banco, tipo,
+  número con botón **«Copiar»**, titular y cédula) o el mensaje del servidor con el botón de WhatsApp si aún no
+  hay datos, política de devolución si existe e instrucciones.
+- **Subir comprobante** (solo si el servidor lo permite, `puedeSubirComprobante`): imagen de la galería o la cámara
+  con vista previa (hasta 10 MB; el servidor la ajusta y quita la ubicación), número de referencia obligatorio
+  (4–30 letras o números) y fecha del pago (el calendario no admite fechas futuras ni de hace más de un año).
+  El monto **no** se envía. Errores: 409 por duplicado → «Este comprobante o esta referencia ya se registraron.»;
+  409 por estado (anticipo ya en revisión o confirmado) → aviso y datos recargados; 400 bajo su campo; 413 en la
+  imagen.
+- **Pagos registrados:** tipo, monto, método, fecha, referencia y estado (En revisión, Confirmado, Rechazado con
+  su motivo). «Ver comprobante» pide un **enlace temporal**; si caduca o falla, «Recargar imagen» pide otro. Si
+  el anticipo se rechaza, el formulario vuelve a aparecer para subir uno nuevo.
+- Los datos bancarios **nunca** están en el código: los configura la administradora en el panel. Las pruebas usan
+  solo datos ficticios (cuenta `0000000000`, cédula `1700000001`, titular «[newman] …»).
+
+**API consumida:** `GET /pedidos/:id/pago`, `POST /pedidos/:id/pagos` (multipart `referencia`, `fechaPago`,
+`comprobante`) y `GET /pedidos/:id/pagos/:pagoId/comprobante`; además, el bloque `pagos`, `ocupaAgenda`,
+`anticipoVenceEn` y `anticipoVencido` de las vistas de pedido. Código en `lib/features/pagos/`.
+
 ## Identidad visual
 
 Solo se usan los colores de la paleta oficial, definidos en `lib/core/theme/app_colors.dart`:

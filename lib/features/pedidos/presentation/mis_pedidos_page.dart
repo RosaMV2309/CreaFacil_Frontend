@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/lista_paginada.dart';
 import '../../../core/widgets/responsive_layout.dart';
 import '../../autenticacion/presentation/widgets/cuenta_widgets.dart';
+import '../../pagos/presentation/widgets/comunes_pagos.dart';
 import '../domain/pedido.dart';
 import 'pedidos_providers.dart';
 import 'widgets/comunes_pedidos.dart';
@@ -216,7 +217,8 @@ class _TarjetaPedido extends StatelessWidget {
       key: MisPedidosPage.claveTarjeta(p.id),
       semanticLabel:
           '${p.servicioNombre}. ${p.estado.etiqueta}. '
-          '${FormatoPedidos.precioAcordado(p)}. $entrega',
+          '${FormatoPedidos.precioAcordado(p)}. $entrega'
+          '${p.anticipoPendiente ? '. ${EtiquetaAnticipoPendiente.texto}' : ''}',
       onTap: () => context.go(Rutas.miPedido(p.id)),
       child: Row(
         children: [
@@ -231,6 +233,7 @@ class _TarjetaPedido extends StatelessWidget {
                   children: [
                     Text(p.servicioNombre, style: textos.titleMedium),
                     EtiquetaEstadoPedido(estado: p.estado),
+                    if (p.anticipoPendiente) const EtiquetaAnticipoPendiente(),
                   ],
                 ),
                 SizedBox(height: tokens.espacioXs),
