@@ -94,6 +94,9 @@ class RepositorioPagosFalso implements PagosRepository {
   ApiException? errorAlSubir;
   ApiException? errorEnlace;
 
+  /// Simula `{ url: null, caducaEn: null }` (enlace no disponible).
+  bool enlaceSinUrl = false;
+
   /// Vista que devolverá el servidor tras subir (por defecto, en revisión).
   PagoPedido? vistaTrasSubir;
 
@@ -138,6 +141,9 @@ class RepositorioPagosFalso implements PagosRepository {
     llamadas.add('enlace:$pagoId');
     if (errorEnlace != null) {
       throw errorEnlace!;
+    }
+    if (enlaceSinUrl) {
+      return const EnlaceComprobante();
     }
     return EnlaceComprobante(
       url: 'https://archivos.ejemplo.invalid/comprobantes/$pagoId?firma=x',

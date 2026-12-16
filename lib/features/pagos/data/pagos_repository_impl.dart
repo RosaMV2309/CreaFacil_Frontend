@@ -147,7 +147,7 @@ abstract final class PagosModelo {
       throw const FormatException('Falta el enlace.');
     }
     return EnlaceComprobante(
-      url: _textoObligatorio(json['url']),
+      url: PedidoModelo.texto(json['url']),
       caducaEn: PedidoModelo.instante(json['caducaEn']),
     );
   }

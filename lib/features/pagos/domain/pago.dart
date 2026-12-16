@@ -211,9 +211,10 @@ class PagoPedido {
 
 /// Enlace temporal de un comprobante privado (RN-05).
 class EnlaceComprobante {
-  const EnlaceComprobante({required this.url, this.caducaEn});
+  const EnlaceComprobante({this.url, this.caducaEn});
 
-  final String url;
+  /// `null` si el servidor no pudo generar el enlace en este momento.
+  final String? url;
   final DateTime? caducaEn;
 }
 
