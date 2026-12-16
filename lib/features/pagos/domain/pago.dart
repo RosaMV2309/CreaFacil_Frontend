@@ -118,8 +118,13 @@ class ResumenPagos {
   final Precio saldo;
   final EstadoAnticipo estadoAnticipo;
   final EstadoSaldo estadoSaldo;
-  final Precio anticipoConfirmado;
-  final Precio saldoPagado;
+
+  /// `true` si el anticipo está confirmado o no aplica (el servidor lo envía
+  /// como booleano, no como monto).
+  final bool anticipoConfirmado;
+
+  /// `true` si el saldo está pagado o no aplica (booleano del servidor).
+  final bool saldoPagado;
   final Precio totalPagado;
 }
 

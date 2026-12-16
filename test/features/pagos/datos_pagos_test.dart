@@ -15,8 +15,8 @@ Map<String, Object?> _resumen({String estadoAnticipo = 'PENDIENTE'}) => {
   'saldo': '5.15',
   'estadoAnticipo': estadoAnticipo,
   'estadoSaldo': 'PENDIENTE',
-  'anticipoConfirmado': '0.00',
-  'saldoPagado': '0.00',
+  'anticipoConfirmado': false,
+  'saldoPagado': false,
   'totalPagado': '0.00',
 };
 

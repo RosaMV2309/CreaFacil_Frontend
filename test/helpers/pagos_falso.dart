@@ -19,10 +19,10 @@ ResumenPagos resumenPrueba({
   saldo: Precio.centavos(saldoCentavos),
   estadoAnticipo: anticipo,
   estadoSaldo: saldo,
-  anticipoConfirmado: Precio.centavos(
-    anticipo == EstadoAnticipo.confirmado ? anticipoCentavos : 0,
-  ),
-  saldoPagado: Precio.centavos(saldo == EstadoSaldo.pagado ? saldoCentavos : 0),
+  anticipoConfirmado:
+      anticipo == EstadoAnticipo.confirmado ||
+      anticipo == EstadoAnticipo.noAplica,
+  saldoPagado: saldo == EstadoSaldo.pagado || saldo == EstadoSaldo.noAplica,
   totalPagado: Precio.centavos(totalCentavos),
 );
 
