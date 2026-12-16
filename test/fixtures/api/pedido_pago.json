@@ -1,0 +1,68 @@
+{
+  "pedidoId": "ped-ejemplo-1",
+  "estadoPedido": "PENDIENTE",
+  "precioAcordado": "25.00",
+  "porcentajeAnticipo": 50,
+  "anticipo": "12.50",
+  "saldo": "12.50",
+  "estadoAnticipo": "EN_REVISION",
+  "estadoSaldo": "PENDIENTE",
+  "anticipoConfirmado": false,
+  "saldoPagado": false,
+  "totalPagado": "0.00",
+  "ocupaAgenda": false,
+  "plazoAnticipoHoras": 48,
+  "anticipoVenceEn": "2026-12-18T01:54:21.330Z",
+  "anticipoVencido": false,
+  "politicaDevolucion": "[newman] Política de ejemplo",
+  "puedeSubirComprobante": false,
+  "cuenta": {
+    "banco": "[newman] Banco de ejemplo",
+    "tipoCuenta": "AHORROS",
+    "numeroCuenta": "0000000000",
+    "titular": "[newman] Titular de ejemplo",
+    "cedulaTitular": "1700000001"
+  },
+  "mensajeCuenta": null,
+  "pagosRegistrados": [
+    {
+      "id": "pago-ejemplo-1",
+      "tipo": "ANTICIPO",
+      "metodo": "TRANSFERENCIA",
+      "monto": "12.50",
+      "estado": "RECHAZADO",
+      "referencia": "REF0001",
+      "fechaPago": "2026-12-14",
+      "motivoRechazo": "[newman] El comprobante no se lee.",
+      "tieneComprobante": true,
+      "creadoEn": "2026-12-14T15:00:00.000Z",
+      "revisadoEn": "2026-12-14T18:00:00.000Z"
+    },
+    {
+      "id": "pago-ejemplo-2",
+      "tipo": "ANTICIPO",
+      "metodo": "TRANSFERENCIA",
+      "monto": "12.50",
+      "estado": "PENDIENTE_REVISION",
+      "referencia": "REF0002",
+      "fechaPago": "2026-12-14",
+      "motivoRechazo": null,
+      "tieneComprobante": true,
+      "creadoEn": "2026-12-15T09:00:00.000Z",
+      "revisadoEn": null
+    },
+    {
+      "id": "pago-ejemplo-3",
+      "tipo": "SALDO",
+      "metodo": "EFECTIVO",
+      "monto": "12.50",
+      "estado": "CONFIRMADO",
+      "referencia": null,
+      "fechaPago": "2026-12-14",
+      "motivoRechazo": null,
+      "tieneComprobante": false,
+      "creadoEn": "2026-12-14T15:00:00.000Z",
+      "revisadoEn": "2026-12-15T12:00:00.000Z"
+    }
+  ]
+}

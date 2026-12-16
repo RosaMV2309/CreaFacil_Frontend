@@ -1,0 +1,85 @@
+{
+  "datos": [
+    {
+      "id": "sol-ejemplo-1",
+      "servicio": {
+        "id": "srv-ejemplo-1",
+        "nombre": "[newman] Servicio 1"
+      },
+      "descripcion": "[newman] Descripción de ejemplo",
+      "fechaDeseada": "2027-01-20",
+      "estado": "PENDIENTE",
+      "totalImagenes": 1,
+      "origenCotizacion": "CALCULADA",
+      "creadaEn": "2026-12-15T13:51:55.487Z",
+      "actualizadaEn": "2026-12-15T13:51:55.487Z",
+      "pedido": null,
+      "cotizacion": {
+        "id": "cot-ejemplo-1",
+        "servicio": {
+          "id": "srv-ejemplo-1",
+          "nombre": "[newman] Servicio 1"
+        },
+        "complejidad": "BAJA",
+        "cantidad": 5,
+        "anchoCm": null,
+        "altoCm": null,
+        "detallesDiseno": "[newman] Diseño de ejemplo",
+        "estado": "PENDIENTE",
+        "esEstimada": true,
+        "valorEstimado": "15.71",
+        "precioFinal": null,
+        "observacionesAdmin": null,
+        "creadaEn": "2026-12-15T13:51:55.463Z",
+        "enviadaEn": null,
+        "respondidaEn": null,
+        "pedido": null
+      }
+    },
+    {
+      "id": "sol-ejemplo-2",
+      "servicio": {
+        "id": "srv-ejemplo-2",
+        "nombre": "[newman] Servicio 2"
+      },
+      "descripcion": "[newman] Descripción de ejemplo",
+      "fechaDeseada": "2027-01-20",
+      "estado": "ACEPTADA",
+      "totalImagenes": 2,
+      "origenCotizacion": "MANUAL",
+      "creadaEn": "2026-12-15T13:51:55.487Z",
+      "actualizadaEn": "2026-12-15T13:51:55.487Z",
+      "pedido": {
+        "id": "ped-ejemplo-2",
+        "estado": "EN_PROCESO"
+      },
+      "cotizacion": {
+        "id": "cot-ejemplo-2",
+        "servicio": {
+          "id": "srv-ejemplo-2",
+          "nombre": "[newman] Servicio 2"
+        },
+        "complejidad": "BAJA",
+        "cantidad": 5,
+        "anchoCm": null,
+        "altoCm": null,
+        "detallesDiseno": "[newman] Diseño de ejemplo",
+        "estado": "ACEPTADA",
+        "esEstimada": false,
+        "valorEstimado": "15.71",
+        "precioFinal": "16.00",
+        "observacionesAdmin": null,
+        "creadaEn": "2026-12-15T13:51:55.463Z",
+        "enviadaEn": "2026-12-11T20:01:24.466Z",
+        "respondidaEn": "2026-12-15T13:45:13.996Z",
+        "pedido": null
+      }
+    }
+  ],
+  "paginacion": {
+    "pagina": 1,
+    "porPagina": 10,
+    "total": 2,
+    "totalPaginas": 1
+  }
+}

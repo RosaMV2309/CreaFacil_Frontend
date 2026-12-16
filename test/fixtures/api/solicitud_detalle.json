@@ -1,0 +1,50 @@
+{
+  "id": "sol-ejemplo-1",
+  "servicio": {
+    "id": "srv-ejemplo-1",
+    "nombre": "[newman] Servicio 1"
+  },
+  "descripcion": "[newman] Descripción de ejemplo",
+  "fechaDeseada": "2027-01-20",
+  "estado": "PENDIENTE",
+  "totalImagenes": 2,
+  "origenCotizacion": "CALCULADA",
+  "creadaEn": "2026-12-15T13:51:55.487Z",
+  "actualizadaEn": "2026-12-15T13:51:55.487Z",
+  "pedido": null,
+  "cotizacion": {
+    "id": "cot-ejemplo-1",
+    "servicio": {
+      "id": "srv-ejemplo-1",
+      "nombre": "[newman] Servicio 1"
+    },
+    "complejidad": "BAJA",
+    "cantidad": 5,
+    "anchoCm": null,
+    "altoCm": null,
+    "detallesDiseno": "[newman] Diseño de ejemplo",
+    "estado": "PENDIENTE",
+    "esEstimada": true,
+    "valorEstimado": "15.71",
+    "precioFinal": null,
+    "observacionesAdmin": null,
+    "creadaEn": "2026-12-15T13:51:55.463Z",
+    "enviadaEn": null,
+    "respondidaEn": null,
+    "pedido": null
+  },
+  "imagenes": [
+    {
+      "id": "img-ejemplo-2",
+      "orden": 1,
+      "url": null,
+      "caducaEn": null
+    },
+    {
+      "id": "img-ejemplo-1",
+      "orden": 0,
+      "url": "https://archivos.ejemplo.invalid/solicitudes/img-ejemplo-1?firma=x",
+      "caducaEn": "2026-12-16T02:44:59.832Z"
+    }
+  ]
+}

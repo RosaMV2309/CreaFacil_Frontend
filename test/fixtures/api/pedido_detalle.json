@@ -1,0 +1,50 @@
+{
+  "id": "ped-ejemplo-1",
+  "estado": "LISTO",
+  "servicio": {
+    "id": "srv-ejemplo-1",
+    "nombre": "[newman] Servicio 1"
+  },
+  "precioAcordado": "25.00",
+  "fechaInicio": "2027-01-10",
+  "fechaEntregaPrevista": "2027-01-15",
+  "duracionEstimadaDias": 6,
+  "cotizacionId": "cot-ejemplo-1",
+  "solicitudId": null,
+  "entregadoEn": null,
+  "creadoEn": "2026-12-16T01:54:21.330Z",
+  "actualizadoEn": "2026-12-16T01:54:21.330Z",
+  "pagos": {
+    "porcentajeAnticipo": 50,
+    "anticipo": "12.50",
+    "saldo": "12.50",
+    "estadoAnticipo": "CONFIRMADO",
+    "estadoSaldo": "PENDIENTE",
+    "anticipoConfirmado": true,
+    "saldoPagado": false,
+    "totalPagado": "12.50"
+  },
+  "ocupaAgenda": true,
+  "anticipoVenceEn": null,
+  "anticipoVencido": false,
+  "historial": [
+    {
+      "estadoAnterior": null,
+      "estadoNuevo": "PENDIENTE",
+      "comentario": null,
+      "fecha": "2026-12-16T01:54:21.330Z"
+    },
+    {
+      "estadoAnterior": "PENDIENTE",
+      "estadoNuevo": "EN_PROCESO",
+      "comentario": "[newman] Comenzamos",
+      "fecha": "2026-12-17T10:00:00.000Z"
+    },
+    {
+      "estadoAnterior": "EN_PROCESO",
+      "estadoNuevo": "LISTO",
+      "comentario": null,
+      "fecha": "2026-12-20T18:30:00.000Z"
+    }
+  ]
+}

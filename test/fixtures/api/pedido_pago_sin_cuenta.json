@@ -1,0 +1,22 @@
+{
+  "pedidoId": "ped-ejemplo-1",
+  "estadoPedido": "PENDIENTE",
+  "precioAcordado": "25.00",
+  "porcentajeAnticipo": 50,
+  "anticipo": "12.50",
+  "saldo": "12.50",
+  "estadoAnticipo": "PENDIENTE",
+  "estadoSaldo": "PENDIENTE",
+  "anticipoConfirmado": false,
+  "saldoPagado": false,
+  "totalPagado": "0.00",
+  "ocupaAgenda": false,
+  "plazoAnticipoHoras": null,
+  "anticipoVenceEn": null,
+  "anticipoVencido": false,
+  "politicaDevolucion": null,
+  "puedeSubirComprobante": true,
+  "cuenta": null,
+  "mensajeCuenta": "[newman] Los datos de pago aún no están disponibles.",
+  "pagosRegistrados": []
+}
