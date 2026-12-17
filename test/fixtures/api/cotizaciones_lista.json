@@ -1,0 +1,55 @@
+{
+  "datos": [
+    {
+      "id": "cot-ejemplo-1",
+      "servicio": {
+        "id": "srv-ejemplo-1",
+        "nombre": "[newman] Servicio 1"
+      },
+      "complejidad": "BAJA",
+      "cantidad": 5,
+      "anchoCm": null,
+      "altoCm": null,
+      "detallesDiseno": "[newman] Diseño de ejemplo",
+      "estado": "PENDIENTE",
+      "esEstimada": true,
+      "valorEstimado": "15.71",
+      "precioFinal": null,
+      "observacionesAdmin": null,
+      "creadaEn": "2026-12-15T13:51:55.463Z",
+      "enviadaEn": null,
+      "respondidaEn": null,
+      "pedido": null
+    },
+    {
+      "id": "cot-ejemplo-3",
+      "servicio": {
+        "id": "srv-ejemplo-3",
+        "nombre": "[newman] Servicio 3"
+      },
+      "complejidad": "MEDIA",
+      "cantidad": 1,
+      "anchoCm": "50.00",
+      "altoCm": "40.00",
+      "detallesDiseno": "[newman] Diseño de ejemplo",
+      "estado": "ACEPTADA",
+      "esEstimada": false,
+      "valorEstimado": "19.88",
+      "precioFinal": "19.88",
+      "observacionesAdmin": "[newman] Observación",
+      "creadaEn": "2026-12-15T13:51:55.463Z",
+      "enviadaEn": "2026-12-09T14:47:19.206Z",
+      "respondidaEn": "2026-12-16T01:52:42.875Z",
+      "pedido": {
+        "id": "ped-ejemplo-1",
+        "estado": "PENDIENTE"
+      }
+    }
+  ],
+  "paginacion": {
+    "pagina": 1,
+    "porPagina": 10,
+    "total": 2,
+    "totalPaginas": 1
+  }
+}

@@ -67,6 +67,9 @@ abstract final class PagosModelo {
   static int _entero(Object? v) =>
       v is int ? v : throw FormatException('Entero no válido: $v');
 
+  static bool _booleano(Object? v) =>
+      v is bool ? v : throw FormatException('Booleano no válido: $v');
+
   static String _textoObligatorio(Object? v) => v is String && v.isNotEmpty
       ? v
       : throw FormatException('Texto no válido: $v');
@@ -82,8 +85,8 @@ abstract final class PagosModelo {
       saldo: Precio.desdeApi(json['saldo']),
       estadoAnticipo: EstadoAnticipo.desdeApi(json['estadoAnticipo']),
       estadoSaldo: EstadoSaldo.desdeApi(json['estadoSaldo']),
-      anticipoConfirmado: Precio.desdeApi(json['anticipoConfirmado']),
-      saldoPagado: Precio.desdeApi(json['saldoPagado']),
+      anticipoConfirmado: _booleano(json['anticipoConfirmado']),
+      saldoPagado: _booleano(json['saldoPagado']),
       totalPagado: Precio.desdeApi(json['totalPagado']),
     );
   }
@@ -144,7 +147,7 @@ abstract final class PagosModelo {
       throw const FormatException('Falta el enlace.');
     }
     return EnlaceComprobante(
-      url: _textoObligatorio(json['url']),
+      url: PedidoModelo.texto(json['url']),
       caducaEn: PedidoModelo.instante(json['caducaEn']),
     );
   }

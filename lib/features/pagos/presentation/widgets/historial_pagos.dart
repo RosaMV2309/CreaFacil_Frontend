@@ -154,14 +154,17 @@ class DialogoComprobante extends ConsumerWidget {
     );
 
     final Widget contenido = switch (enlace) {
-      AsyncData(:final value) when !enlace.isLoading => Image.network(
-        value.url,
-        key: claveImagen,
-        fit: BoxFit.contain,
-        semanticLabel: 'Comprobante del pago',
-        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-        errorBuilder: (_, _, _) => fallo(textoNoDisponible),
-      ),
+      AsyncData(value: EnlaceComprobante(url: null)) when !enlace.isLoading =>
+        fallo(textoNoDisponible),
+      AsyncData(value: EnlaceComprobante(:final url?)) when !enlace.isLoading =>
+        Image.network(
+          url,
+          key: claveImagen,
+          fit: BoxFit.contain,
+          semanticLabel: 'Comprobante del pago',
+          webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+          errorBuilder: (_, _, _) => fallo(textoNoDisponible),
+        ),
       AsyncError(:final error) when !enlace.isLoading => fallo(
         error is ApiException ? error.mensaje : textoNoDisponible,
       ),

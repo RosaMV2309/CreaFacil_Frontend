@@ -19,10 +19,10 @@ ResumenPagos resumenPrueba({
   saldo: Precio.centavos(saldoCentavos),
   estadoAnticipo: anticipo,
   estadoSaldo: saldo,
-  anticipoConfirmado: Precio.centavos(
-    anticipo == EstadoAnticipo.confirmado ? anticipoCentavos : 0,
-  ),
-  saldoPagado: Precio.centavos(saldo == EstadoSaldo.pagado ? saldoCentavos : 0),
+  anticipoConfirmado:
+      anticipo == EstadoAnticipo.confirmado ||
+      anticipo == EstadoAnticipo.noAplica,
+  saldoPagado: saldo == EstadoSaldo.pagado || saldo == EstadoSaldo.noAplica,
   totalPagado: Precio.centavos(totalCentavos),
 );
 
@@ -94,6 +94,9 @@ class RepositorioPagosFalso implements PagosRepository {
   ApiException? errorAlSubir;
   ApiException? errorEnlace;
 
+  /// Simula `{ url: null, caducaEn: null }` (enlace no disponible).
+  bool enlaceSinUrl = false;
+
   /// Vista que devolverá el servidor tras subir (por defecto, en revisión).
   PagoPedido? vistaTrasSubir;
 
@@ -138,6 +141,9 @@ class RepositorioPagosFalso implements PagosRepository {
     llamadas.add('enlace:$pagoId');
     if (errorEnlace != null) {
       throw errorEnlace!;
+    }
+    if (enlaceSinUrl) {
+      return const EnlaceComprobante();
     }
     return EnlaceComprobante(
       url: 'https://archivos.ejemplo.invalid/comprobantes/$pagoId?firma=x',

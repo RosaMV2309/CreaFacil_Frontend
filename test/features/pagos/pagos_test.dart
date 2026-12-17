@@ -554,6 +554,14 @@ void main() {
       );
       await tocar(tester, find.byKey(DialogoComprobante.claveRecargar));
       expect(find.text('El comprobante no existe.'), findsOneWidget);
+
+      // El servidor puede responder `url: null`: aviso claro, sin error.
+      pagos
+        ..errorEnlace = null
+        ..enlaceSinUrl = true;
+      await tocar(tester, find.byKey(DialogoComprobante.claveRecargar));
+      expect(find.text(DialogoComprobante.textoNoDisponible), findsOneWidget);
+      expect(find.byKey(DialogoComprobante.claveImagen), findsNothing);
       await tocar(tester, find.text('Cerrar'));
       expect(find.byType(DialogoComprobante), findsNothing);
     });

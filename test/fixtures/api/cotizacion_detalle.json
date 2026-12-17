@@ -1,0 +1,21 @@
+{
+  "id": "cot-ejemplo-1",
+  "servicio": {
+    "id": "srv-ejemplo-1",
+    "nombre": "[newman] Servicio 1"
+  },
+  "complejidad": "BAJA",
+  "cantidad": 5,
+  "anchoCm": null,
+  "altoCm": null,
+  "detallesDiseno": "[newman] Diseño de ejemplo",
+  "estado": "PENDIENTE",
+  "esEstimada": true,
+  "valorEstimado": "15.71",
+  "precioFinal": null,
+  "observacionesAdmin": null,
+  "creadaEn": "2026-12-15T13:51:55.463Z",
+  "enviadaEn": null,
+  "respondidaEn": null,
+  "pedido": null
+}
