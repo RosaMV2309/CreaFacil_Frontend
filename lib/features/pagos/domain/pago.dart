@@ -62,7 +62,10 @@ enum EstadoPago {
 
 enum TipoPago {
   anticipo('ANTICIPO', 'Anticipo'),
-  saldo('SALDO', 'Saldo');
+  saldo('SALDO', 'Saldo'),
+
+  /// Desde la 4.8a todo pago nuevo es un abono (los anteriores cuentan igual).
+  abono('ABONO', 'Abono');
 
   const TipoPago(this.valorApi, this.etiqueta);
 
@@ -111,11 +114,68 @@ class ResumenPagos {
     required this.anticipoConfirmado,
     required this.saldoPagado,
     required this.totalPagado,
-  });
+    Precio? minimo,
+    this.totalEnRevision,
+    this.saldoPendiente,
+    this.maximoPermitido,
+    this.faltaParaMinimo,
+  }) : minimo = minimo ?? anticipo;
 
   final int porcentajeAnticipo;
+
+  /// Mínimo para asegurar el pedido (igual que [minimo]).
   final Precio anticipo;
   final Precio saldo;
+
+  // --- Abonos (4.8a). `null` si el servidor es anterior y no los envía. ---
+
+  /// Mínimo confirmado para asegurar el pedido y reservar la fecha (RN-06).
+  final Precio minimo;
+
+  /// Suma de los abonos en revisión.
+  final Precio? totalEnRevision;
+
+  /// Precio − confirmados: lo que aún se debe.
+  final Precio? saldoPendiente;
+
+  /// El mayor abono que admite ahora el servidor (cuenta lo que está en
+  /// revisión).
+  final Precio? maximoPermitido;
+
+  /// Lo que falta CONFIRMAR para llegar al mínimo.
+  final Precio? faltaParaMinimo;
+
+  /// Lo que falta para el mínimo sin contar lo que ya está en revisión
+  /// (`null` si ya está cubierto o el servidor no lo envía). Solo combina
+  /// valores del servidor para rellenar el formulario; el servidor decide.
+  Precio? get _minimoSinCubrir {
+    final falta = faltaParaMinimo;
+    if (falta == null) {
+      return null;
+    }
+    final resto = falta.centavos - (totalEnRevision?.centavos ?? 0);
+    return resto > 0 ? Precio.centavos(resto) : null;
+  }
+
+  /// Monto del botón «Pagar el mínimo»: `null` si ya se cubrió o si coincide
+  /// con el máximo (entonces basta «Pagar el total»).
+  Precio? get montoParaMinimo {
+    final sinCubrir = _minimoSinCubrir;
+    final maximo = maximoPermitido;
+    if (sinCubrir == null || maximo == null) {
+      return null;
+    }
+    return sinCubrir.centavos < maximo.centavos ? sinCubrir : null;
+  }
+
+  /// `true` si con [monto] (y lo ya en revisión) no se completa el mínimo.
+  bool esParcial(Precio monto) {
+    final sinCubrir = _minimoSinCubrir;
+    return sinCubrir != null && monto.centavos < sinCubrir.centavos;
+  }
+
+  /// `true` si queda algo por abonar según el servidor.
+  bool get quedaPorAbonar => (maximoPermitido?.centavos ?? 0) > 0;
   final EstadoAnticipo estadoAnticipo;
   final EstadoSaldo estadoSaldo;
 
@@ -202,7 +262,7 @@ class PagoPedido {
   final bool anticipoVencido;
   final String? politicaDevolucion;
 
-  /// El servidor decide si se puede subir un comprobante del anticipo.
+  /// El servidor decide si se puede subir otro abono (queda algo por pagar).
   final bool puedeSubirComprobante;
   final CuentaBancaria? cuenta;
   final String? mensajeCuenta;
@@ -224,11 +284,16 @@ class DatosComprobante {
     required this.referencia,
     required this.fechaPago,
     required this.comprobante,
+    this.monto,
   });
 
   final String referencia;
   final DateTime fechaPago;
   final ImagenReferencia comprobante;
+
+  /// Monto a transferir. `null` solo con un servidor anterior a los abonos
+  /// (entonces el servidor usa lo que falta para el mínimo).
+  final Precio? monto;
 
   /// Fecha `AAAA-MM-DD`.
   String get fechaApi =>
@@ -260,6 +325,44 @@ abstract final class ValidacionesPago {
 
   static String mensajeTamano(String nombre) =>
       'La imagen «$nombre» pesa más de $maximoMb MB.';
+
+  static const mensajeSinMonto = 'Escribe el monto a transferir.';
+  static const mensajeComaMonto =
+      'Usa el punto como separador decimal (por ejemplo, 12.50).';
+  static const mensajeFormatoMonto =
+      'Escribe un monto válido con hasta 2 decimales, por ejemplo 12.50.';
+  static const mensajeMontoCero = 'El monto debe ser mayor que 0.';
+
+  static String mensajeTope(Precio maximo) =>
+      'El monto no puede superar ${maximo.formateado}: es lo que puedes abonar '
+      'ahora.';
+
+  static String textoParcial(Precio minimo) =>
+      'Se registrará como abono parcial: tu pedido se asegura al completar '
+      '${minimo.formateado} confirmados.';
+
+  /// Monto del abono: obligatorio, > 0, 2 decimales y ≤ [maximo] (el tope
+  /// que envía el servidor, que vuelve a comprobarlo).
+  static String? monto(String? valor, Precio maximo) {
+    final texto = (valor ?? '').trim();
+    if (texto.isEmpty) {
+      return mensajeSinMonto;
+    }
+    if (texto.contains(',')) {
+      return mensajeComaMonto;
+    }
+    final precio = Precio.intentar(texto);
+    if (precio == null) {
+      return mensajeFormatoMonto;
+    }
+    if (precio.centavos <= 0) {
+      return mensajeMontoCero;
+    }
+    if (precio.centavos > maximo.centavos) {
+      return mensajeTope(maximo);
+    }
+    return null;
+  }
 
   static String? referencia(String? valor) {
     final texto = (valor ?? '').trim();

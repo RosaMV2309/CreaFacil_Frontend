@@ -101,10 +101,35 @@ class PedidoCliente {
   /// Solo aviso: el servidor no cancela nada por el plazo.
   final bool anticipoVencido;
 
-  /// `true` si falta pagar el anticipo y el pedido sigue vigente.
+  bool get _vigente => estado != EstadoPedido.cancelado;
+
+  /// `true` si no se alcanzó el mínimo confirmado y el pedido sigue vigente
+  /// (lo dice el booleano `anticipoConfirmado` del servidor).
   bool get anticipoPendiente =>
-      estado != EstadoPedido.cancelado &&
-      pagos?.estadoAnticipo == EstadoAnticipo.pendiente;
+      _vigente && pagos != null && !pagos!.anticipoConfirmado;
+
+  /// Saldo que queda tras asegurar el pedido (`null` si no hay o si aún no
+  /// se alcanzó el mínimo).
+  Precio? get saldoPorPagar {
+    final r = pagos;
+    final saldo = r?.saldoPendiente;
+    if (r == null || saldo == null || !_vigente || !r.anticipoConfirmado) {
+      return null;
+    }
+    return saldo.centavos > 0 ? saldo : null;
+  }
+
+  /// `true` si el servidor admite otro abono (con un servidor anterior: si
+  /// el anticipo está pendiente).
+  bool get puedeAbonar {
+    final r = pagos;
+    if (!_vigente || r == null) {
+      return false;
+    }
+    return r.maximoPermitido == null
+        ? r.estadoAnticipo == EstadoAnticipo.pendiente
+        : r.quedaPorAbonar;
+  }
 }
 
 /// Página de `GET /pedidos`.

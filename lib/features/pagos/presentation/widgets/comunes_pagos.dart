@@ -13,14 +13,27 @@ abstract final class FormatoPagos {
   static String fecha(DateTime f) => _fecha.format(f);
   static String fechaHora(DateTime f) => _fechaHora.format(f);
 
-  static String anticipo(ResumenPagos r) =>
-      'Anticipo del ${r.porcentajeAnticipo} %: ${r.anticipo.formateado}';
+  static const textoAsegurado = 'Pedido asegurado';
 
-  static String saldo(ResumenPagos r) =>
-      'Saldo a pagar al entregar: ${r.saldo.formateado}';
+  static String minimo(ResumenPagos r) =>
+      'Mínimo para asegurar tu pedido (${r.porcentajeAnticipo} %): '
+      '${r.minimo.formateado}';
 
-  static String totalPagado(ResumenPagos r) =>
-      'Total pagado: ${r.totalPagado.formateado}';
+  static String puedesAbonar(Precio maximo) =>
+      'Puedes abonar hasta ${maximo.formateado} ahora.';
+
+  static String faltaMinimo(Precio falta) =>
+      'Te faltan ${falta.formateado} confirmados para asegurar el pedido.';
+
+  /// Etiqueta del mínimo: «Pedido asegurado» si ya se confirmó.
+  static String etiquetaMinimo(ResumenPagos r) =>
+      r.estadoAnticipo == EstadoAnticipo.confirmado
+      ? textoAsegurado
+      : r.estadoAnticipo.etiqueta;
+
+  /// Lo que se debe: `saldoPendiente` del servidor (o el saldo si es un
+  /// servidor anterior).
+  static Precio pendiente(ResumenPagos r) => r.saldoPendiente ?? r.saldo;
 
   static String venceEn(DateTime f) =>
       'Paga el anticipo antes del ${fechaHora(f)}.';
@@ -65,6 +78,23 @@ class EtiquetaAnticipoPendiente extends StatelessWidget {
     rounded: true,
     icon: Icons.payments_outlined,
     severity: CfTagSeverity.warning,
+  );
+}
+
+/// Etiqueta «Saldo pendiente $ X» de la lista (pedido ya asegurado).
+class EtiquetaSaldoPendiente extends StatelessWidget {
+  const EtiquetaSaldoPendiente({required this.saldo, super.key});
+
+  final Precio saldo;
+
+  static String texto(Precio saldo) => 'Saldo pendiente ${saldo.formateado}';
+
+  @override
+  Widget build(BuildContext context) => CfTag(
+    label: texto(saldo),
+    rounded: true,
+    icon: Icons.account_balance_wallet_outlined,
+    severity: CfTagSeverity.info,
   );
 }
 
