@@ -24,7 +24,12 @@
         "estadoSaldo": "PENDIENTE",
         "anticipoConfirmado": false,
         "saldoPagado": false,
-        "totalPagado": "0.00"
+        "totalPagado": "0.00",
+        "minimo": "12.50",
+        "totalEnRevision": "0.00",
+        "saldoPendiente": "25.00",
+        "maximoPermitido": "25.00",
+        "faltaParaMinimo": "12.50"
       },
       "ocupaAgenda": false,
       "anticipoVenceEn": null,
@@ -54,7 +59,12 @@
         "estadoSaldo": "PENDIENTE",
         "anticipoConfirmado": true,
         "saldoPagado": false,
-        "totalPagado": "12.50"
+        "totalPagado": "12.50",
+        "minimo": "12.50",
+        "totalEnRevision": "0.00",
+        "saldoPendiente": "12.50",
+        "maximoPermitido": "12.50",
+        "faltaParaMinimo": "0.00"
       },
       "ocupaAgenda": true,
       "anticipoVenceEn": "2026-12-18T01:54:21.330Z",
