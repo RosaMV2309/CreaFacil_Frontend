@@ -8,6 +8,8 @@ import 'package:creafacil_app/features/estado_api/presentation/estado_api_provid
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/misc.dart';
 
+import 'avisos_falso.dart';
+
 /// Adaptador HTTP falso para Dio: registra las peticiones y responde con
 /// [responder] sin tocar la red.
 class AdaptadorHttpFalso implements HttpClientAdapter {
@@ -92,8 +94,11 @@ class RepositorioEstadoApiFalso implements EstadoApiRepository {
 }
 
 /// Overrides para montar la app con la API «conectada» sin red.
-List<Override> apiConectada() => [
+/// [avisos]: repositorio de avisos (por defecto, vacío).
+List<Override> apiConectada({RepositorioAvisosFalso? avisos}) => [
   estadoApiRepositoryProvider.overrideWithValue(
     RepositorioEstadoApiFalso(() async => estadoConectado),
   ),
+  // Sin avisos por defecto: la campana no usa la red en las pruebas.
+  ...avisosSimulados(avisos ?? RepositorioAvisosFalso()),
 ];

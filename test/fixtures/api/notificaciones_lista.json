@@ -1,0 +1,39 @@
+{
+  "datos": [
+    {
+      "id": "not-ejemplo-1",
+      "tipo": "COTIZACION_DISPONIBLE",
+      "titulo": "Tu cotización está lista",
+      "mensaje": "La cotización de Mural infantil tiene un valor estimado de $ 25.00 (precio por confirmar).",
+      "leida": false,
+      "leidaEn": null,
+      "referenciaId": "cot-ejemplo-1",
+      "destino": { "tipo": "COTIZACION", "id": "cot-ejemplo-1" },
+      "creadaEn": "2027-01-05T15:30:00.000Z"
+    },
+    {
+      "id": "not-ejemplo-2",
+      "tipo": "CAMBIO_ESTADO_PEDIDO",
+      "titulo": "Tu pedido está en proceso",
+      "mensaje": "Tu pedido de Piñata de números pasó a «En proceso».",
+      "leida": true,
+      "leidaEn": "2027-01-04T12:00:00.000Z",
+      "referenciaId": "ped-ejemplo-1",
+      "destino": { "tipo": "PEDIDO", "id": "ped-ejemplo-1" },
+      "creadaEn": "2027-01-04T10:00:00.000Z"
+    },
+    {
+      "id": "not-ejemplo-3",
+      "tipo": "TIPO_FUTURO",
+      "titulo": "Novedades",
+      "mensaje": "Un aviso de un tipo que la app aún no conoce.",
+      "leida": false,
+      "leidaEn": null,
+      "referenciaId": null,
+      "destino": null,
+      "creadaEn": "2027-01-03T09:00:00.000Z"
+    }
+  ],
+  "paginacion": { "pagina": 1, "porPagina": 3, "total": 5, "totalPaginas": 2 },
+  "noLeidas": 3
+}
