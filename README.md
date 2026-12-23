@@ -524,6 +524,28 @@ cuando la suma de abonos **confirmados** lo alcanza (RN-06 ajustada). **Depende 
 `monto`, `comprobante`) y `GET /pedidos/:id/pagos/:pagoId/comprobante`; además, el bloque `pagos`, `ocupaAgenda`,
 `anticipoVenceEn` y `anticipoVencido` de las vistas de pedido. Código en `lib/features/pagos/`.
 
+## Avisos (Fase 6 · subfase 6.3 · RF-20, RN-05, RNF-05, RF-24)
+
+Avisos dentro de la app para la clienta (sin notificaciones push todavía). Depende del
+Backend PR #26 (`/api/v1/notificaciones`).
+
+- **Campana** en la barra superior de las pantallas con sesión de cliente (junto a «Mi perfil»),
+  con insignia dorada de no leídos (hasta «99+»). Sin sesión no aparece. El contador
+  (`GET /notificaciones/contador`) se consulta al abrir cada pantalla, al volver a la app y cada
+  60 s con un único temporizador que se cancela al cerrar la pantalla.
+- **Pantalla «Avisos»** (`/avisos`, protegida): lista paginada con «Cargar más»
+  (`GET /notificaciones?soloNoLeidas&pagina&porPagina`), casilla «Solo no leídos», icono por tipo,
+  fecha y avisos sin leer destacados en rosa pastel con la etiqueta «Nuevo».
+- Al tocar un aviso se marca como leído (`PATCH /notificaciones/:id/leida`) y se abre su destino:
+  `COTIZACION` → «Mis cotizaciones» (detalle), `PEDIDO` → «Mis pedidos» (detalle); sin destino no
+  navega. Si falla el marcado, igualmente se abre el destino.
+- «Marcar todos como leídos» (`PATCH /notificaciones/leidas`).
+- Lectura tolerante: un tipo desconocido se muestra como aviso genérico; con un servidor anterior
+  (404) no hay insignia ni error y la lista aparece vacía.
+- Código: `lib/features/avisos/` (data / domain / presentation). Contrato:
+  `test/fixtures/api/notificaciones_*.json` y `notificacion_leida.json` (datos inventados);
+  pruebas en `test/features/avisos/avisos_test.dart`.
+
 ## Identidad visual
 
 Solo se usan los colores de la paleta oficial, definidos en `lib/core/theme/app_colors.dart`:
