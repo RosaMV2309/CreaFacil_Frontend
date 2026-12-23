@@ -15,12 +15,13 @@ class PagosRepositoryImpl implements PagosRepository {
   static String _ruta(String pedidoId) =>
       '/pedidos/${Uri.encodeComponent(pedidoId)}';
 
-  /// Cuerpo multipart: `referencia`, `fechaPago` y la imagen en
-  /// «comprobante». Nunca se envía el monto: lo fija el servidor.
+  /// Cuerpo multipart: `referencia`, `fechaPago`, `monto` («x.xx», si se
+  /// indica) y la imagen en «comprobante». El servidor comprueba el tope.
   static FormData formulario(DatosComprobante datos) => FormData()
     ..fields.addAll([
       MapEntry('referencia', datos.referencia.trim()),
       MapEntry('fechaPago', datos.fechaApi),
+      if (datos.monto case final monto?) MapEntry('monto', monto.textoApi),
     ])
     ..files.add(
       MapEntry(
@@ -74,12 +75,22 @@ abstract final class PagosModelo {
       ? v
       : throw FormatException('Texto no válido: $v');
 
-  /// Bloque `pagos` (o `null` si no viene).
+  static Precio? _precioOpcional(Object? v) =>
+      v == null ? null : Precio.desdeApi(v);
+
+  /// Bloque `pagos` (o `null` si no viene). Los campos de abonos (4.8a) se
+  /// leen si vienen; con un servidor anterior quedan en `null` y el mínimo
+  /// es el anticipo.
   static ResumenPagos? resumen(Object? json) {
     if (json is! Map) {
       return null;
     }
     return ResumenPagos(
+      minimo: _precioOpcional(json['minimo']),
+      totalEnRevision: _precioOpcional(json['totalEnRevision']),
+      saldoPendiente: _precioOpcional(json['saldoPendiente']),
+      maximoPermitido: _precioOpcional(json['maximoPermitido']),
+      faltaParaMinimo: _precioOpcional(json['faltaParaMinimo']),
       porcentajeAnticipo: _entero(json['porcentajeAnticipo']),
       anticipo: Precio.desdeApi(json['anticipo']),
       saldo: Precio.desdeApi(json['saldo']),

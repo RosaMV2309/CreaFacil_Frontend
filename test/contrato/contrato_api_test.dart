@@ -43,8 +43,16 @@ void main() {
       expect(pagos.anticipoConfirmado, isFalse);
       expect(pagos.saldoPagado, isFalse);
       expect(pagos.estadoSaldo, EstadoSaldo.pendiente);
+      expect(pagos.minimo, precio('12.50'));
+      expect(pagos.totalEnRevision, precio('0.00'));
+      expect(pagos.saldoPendiente, precio('25.00'));
+      expect(pagos.maximoPermitido, precio('25.00'));
+      expect(pagos.faltaParaMinimo, precio('12.50'));
+      expect(primero.saldoPorPagar, isNull);
 
       expect(segundo.estado, EstadoPedido.enProceso);
+      expect(segundo.saldoPorPagar, precio('12.50'));
+      expect(segundo.puedeAbonar, isTrue);
       expect(segundo.duracionEstimadaDias, isNull);
       expect(segundo.cotizacionId, isNull);
       expect(segundo.solicitudId, 'sol-ejemplo-2');
@@ -69,6 +77,32 @@ void main() {
       expect(enProceso.comentario, '[newman] Comenzamos');
       expect(enProceso.fecha, DateTime.utc(2026, 12, 17, 10).toLocal());
       expect(listo.estadoNuevo, EstadoPedido.listo);
+      final pagos = pedido.pagos!;
+      expect(pagos.totalPagado, precio('15.00'));
+      expect(pagos.totalEnRevision, precio('4.00'));
+      expect(pagos.saldoPendiente, precio('10.00'));
+      expect(pagos.maximoPermitido, precio('6.00'));
+      expect(pagos.faltaParaMinimo, precio('0.00'));
+      expect(pedido.saldoPorPagar, precio('10.00'));
+    });
+
+    test('servidor anterior: bloque «pagos» sin los campos de abonos', () {
+      final json = fixture('pedido_detalle.json')! as Map<String, Object?>;
+      final pagos = {...json['pagos']! as Map<String, Object?>}
+        ..removeWhere(
+          (clave, _) => const {
+            'minimo',
+            'totalEnRevision',
+            'saldoPendiente',
+            'maximoPermitido',
+            'faltaParaMinimo',
+          }.contains(clave),
+        );
+      final pedido = PedidoModelo.pedido({...json, 'pagos': pagos});
+      expect(pedido.pagos!.minimo, precio('12.50'));
+      expect(pedido.pagos!.maximoPermitido, isNull);
+      expect(pedido.saldoPorPagar, isNull);
+      expect(pedido.anticipoPendiente, isFalse);
     });
   });
 
@@ -80,7 +114,15 @@ void main() {
       expect(pago.precioAcordado, precio('25.00'));
       expect(pago.resumen.estadoAnticipo, EstadoAnticipo.enRevision);
       expect(pago.resumen.anticipoConfirmado, isFalse);
-      expect(pago.puedeSubirComprobante, isFalse);
+      expect(pago.resumen.totalPagado, precio('5.00'));
+      expect(pago.resumen.minimo, precio('12.50'));
+      expect(pago.resumen.totalEnRevision, precio('12.50'));
+      expect(pago.resumen.saldoPendiente, precio('20.00'));
+      expect(pago.resumen.maximoPermitido, precio('7.50'));
+      expect(pago.resumen.faltaParaMinimo, precio('7.50'));
+      // Lo en revisión ya cubre lo que falta para el mínimo.
+      expect(pago.resumen.montoParaMinimo, isNull);
+      expect(pago.puedeSubirComprobante, isTrue);
       expect(pago.plazoAnticipoHoras, 48);
       expect(pago.anticipoVenceEn, isNotNull);
       expect(pago.politicaDevolucion, '[newman] Política de ejemplo');
@@ -90,7 +132,11 @@ void main() {
       expect(cuenta.numeroCuenta, '0000000000');
       expect(cuenta.cedulaTitular, '1700000001');
 
-      final [rechazado, enRevision, confirmado] = pago.pagos;
+      final [rechazado, enRevision, confirmado, abono] = pago.pagos;
+      expect(abono.tipo, TipoPago.abono);
+      expect(abono.monto, precio('3.00'));
+      expect(abono.estado, EstadoPago.confirmado);
+      expect(abono.tieneComprobante, isTrue);
       expect(rechazado.estado, EstadoPago.rechazado);
       expect(rechazado.motivoRechazo, '[newman] El comprobante no se lee.');
       expect(rechazado.revisadoEn, isNotNull);
@@ -116,6 +162,7 @@ void main() {
       expect(pago.cuenta, isNull);
       expect(pago.mensajeCuenta, contains('no están disponibles'));
       expect(pago.puedeSubirComprobante, isTrue);
+      expect(pago.resumen.montoParaMinimo, precio('12.50'));
       expect(pago.plazoAnticipoHoras, isNull);
       expect(pago.politicaDevolucion, isNull);
       expect(pago.pagos, isEmpty);
@@ -130,6 +177,8 @@ void main() {
       expect(pago.resumen.anticipoConfirmado, isTrue);
       expect(pago.resumen.saldoPagado, isTrue);
       expect(pago.resumen.anticipo, precio('0.00'));
+      expect(pago.resumen.maximoPermitido, precio('0.00'));
+      expect(pago.resumen.quedaPorAbonar, isFalse);
       expect(pago.cuenta, isNull);
       expect(pago.mensajeCuenta, isNull);
     });

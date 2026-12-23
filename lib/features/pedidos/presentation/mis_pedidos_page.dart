@@ -211,14 +211,19 @@ class _TarjetaPedido extends StatelessWidget {
     final tokens = CfTokens.of(context);
     final textos = Theme.of(context).textTheme;
     final p = pedido;
+    final saldo = p.saldoPorPagar;
     final entrega =
         'Entrega prevista: ${FormatoPedidos.fecha(p.fechaEntregaPrevista)}';
+    final etiquetaPago = p.anticipoPendiente
+        ? '. ${EtiquetaAnticipoPendiente.texto}'
+        : saldo != null
+        ? '. ${EtiquetaSaldoPendiente.texto(saldo)}'
+        : '';
     return CfCard(
       key: MisPedidosPage.claveTarjeta(p.id),
       semanticLabel:
           '${p.servicioNombre}. ${p.estado.etiqueta}. '
-          '${FormatoPedidos.precioAcordado(p)}. $entrega'
-          '${p.anticipoPendiente ? '. ${EtiquetaAnticipoPendiente.texto}' : ''}',
+          '${FormatoPedidos.precioAcordado(p)}. $entrega$etiquetaPago',
       onTap: () => context.go(Rutas.miPedido(p.id)),
       child: Row(
         children: [
@@ -233,7 +238,10 @@ class _TarjetaPedido extends StatelessWidget {
                   children: [
                     Text(p.servicioNombre, style: textos.titleMedium),
                     EtiquetaEstadoPedido(estado: p.estado),
-                    if (p.anticipoPendiente) const EtiquetaAnticipoPendiente(),
+                    if (p.anticipoPendiente)
+                      const EtiquetaAnticipoPendiente()
+                    else if (saldo != null)
+                      EtiquetaSaldoPendiente(saldo: saldo),
                   ],
                 ),
                 SizedBox(height: tokens.espacioXs),

@@ -9,13 +9,18 @@
   "estadoSaldo": "PENDIENTE",
   "anticipoConfirmado": false,
   "saldoPagado": false,
-  "totalPagado": "0.00",
+  "totalPagado": "5.00",
+  "minimo": "12.50",
+  "totalEnRevision": "12.50",
+  "saldoPendiente": "20.00",
+  "maximoPermitido": "7.50",
+  "faltaParaMinimo": "7.50",
   "ocupaAgenda": false,
   "plazoAnticipoHoras": 48,
   "anticipoVenceEn": "2026-12-18T01:54:21.330Z",
   "anticipoVencido": false,
   "politicaDevolucion": "[newman] Política de ejemplo",
-  "puedeSubirComprobante": false,
+  "puedeSubirComprobante": true,
   "cuenta": {
     "banco": "[newman] Banco de ejemplo",
     "tipoCuenta": "AHORROS",
@@ -55,7 +60,7 @@
       "id": "pago-ejemplo-3",
       "tipo": "SALDO",
       "metodo": "EFECTIVO",
-      "monto": "12.50",
+      "monto": "2.00",
       "estado": "CONFIRMADO",
       "referencia": null,
       "fechaPago": "2026-12-14",
@@ -63,6 +68,19 @@
       "tieneComprobante": false,
       "creadoEn": "2026-12-14T15:00:00.000Z",
       "revisadoEn": "2026-12-15T12:00:00.000Z"
+    },
+    {
+      "id": "pago-ejemplo-4",
+      "tipo": "ABONO",
+      "metodo": "TRANSFERENCIA",
+      "monto": "3.00",
+      "estado": "CONFIRMADO",
+      "referencia": "REF0004",
+      "fechaPago": "2026-12-15",
+      "motivoRechazo": null,
+      "tieneComprobante": true,
+      "creadoEn": "2026-12-15T10:00:00.000Z",
+      "revisadoEn": "2026-12-15T12:30:00.000Z"
     }
   ]
 }

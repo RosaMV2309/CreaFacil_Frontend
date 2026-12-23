@@ -38,9 +38,10 @@ class PagoPedidoPage extends ConsumerStatefulWidget {
       'Comprobante enviado. La administradora lo revisará y verás aquí el '
       'resultado.';
   static const textoEnRevision =
-      'Tu comprobante del anticipo está en revisión. Te avisaremos cuando la '
-      'administradora lo verifique.';
-  static const textoConfirmado = 'El anticipo está confirmado. ¡Gracias!';
+      'Tienes abonos en revisión. Te avisaremos cuando la administradora los '
+      'verifique.';
+  static const textoConfirmado =
+      'El mínimo está confirmado y tu fecha queda reservada. ¡Gracias!';
   static const textoCopiado = 'Número de cuenta copiado.';
   static const anchoMaximo = 760.0;
 
@@ -50,6 +51,10 @@ class PagoPedidoPage extends ConsumerStatefulWidget {
   static const claveAviso = ValueKey('pago-aviso');
   static const clavePlazo = ValueKey('pago-plazo');
   static const clavePolitica = ValueKey('pago-politica');
+  static const claveEstadoMinimo = ValueKey('pago-estado-minimo');
+  static const claveFalta = ValueKey('pago-falta-minimo');
+  static const claveMaximo = ValueKey('pago-maximo');
+  static const claveAsegurado = ValueKey('pago-asegurado');
 
   @override
   ConsumerState<PagoPedidoPage> createState() => _PagoPedidoPageState();
@@ -147,7 +152,12 @@ class _PagoPedidoPageState extends ConsumerState<PagoPedidoPage> {
     final textos = Theme.of(context).textTheme;
     final movil = PuntosCorte.deContexto(context) == TamanoPantalla.movil;
     final r = p.resumen;
-    final anticipoPendiente = r.estadoAnticipo == EstadoAnticipo.pendiente;
+    final anticipoPendiente = !r.anticipoConfirmado;
+    final enRevision =
+        (r.totalEnRevision?.centavos ?? 0) > 0 ||
+        r.estadoAnticipo == EstadoAnticipo.enRevision;
+    final maximo = r.maximoPermitido;
+    final falta = r.faltaParaMinimo;
     final aviso = _aviso;
     final espacio = SizedBox(height: tokens.espacioLg);
     return RefreshIndicator(
@@ -186,7 +196,7 @@ class _PagoPedidoPageState extends ConsumerState<PagoPedidoPage> {
                           Semantics(
                             header: true,
                             child: Text(
-                              FormatoPagos.anticipo(r),
+                              FormatoPagos.minimo(r),
                               style: textos.headlineSmall?.copyWith(
                                 color: AppColors.complementario,
                                 fontWeight: FontWeight.w700,
@@ -194,7 +204,8 @@ class _PagoPedidoPageState extends ConsumerState<PagoPedidoPage> {
                             ),
                           ),
                           CfTag(
-                            label: r.estadoAnticipo.etiqueta,
+                            key: PagoPedidoPage.claveEstadoMinimo,
+                            label: FormatoPagos.etiquetaMinimo(r),
                             rounded: true,
                             severity: FormatoPagos.severidadAnticipo(
                               r.estadoAnticipo,
@@ -203,13 +214,44 @@ class _PagoPedidoPageState extends ConsumerState<PagoPedidoPage> {
                         ],
                       ),
                       SizedBox(height: tokens.espacioSm),
-                      Text(FormatoPagos.saldo(r), style: textos.titleMedium),
-                      SizedBox(height: tokens.espacioXs),
                       Text(
-                        'Precio acordado: ${p.precioAcordado.formateado}'
-                        ' · ${FormatoPagos.totalPagado(r)}',
+                        'Precio acordado: ${p.precioAcordado.formateado}',
                         style: textos.bodyMedium,
                       ),
+                      SizedBox(height: tokens.espacioSm),
+                      FilaMonto(
+                        etiqueta: 'Total confirmado',
+                        monto: r.totalPagado.formateado,
+                      ),
+                      if (r.totalEnRevision case final revision?)
+                        FilaMonto(
+                          etiqueta: 'En revisión',
+                          monto: revision.formateado,
+                        ),
+                      FilaMonto(
+                        etiqueta: 'Saldo pendiente',
+                        monto: FormatoPagos.pendiente(r).formateado,
+                      ),
+                      if (anticipoPendiente &&
+                          falta != null &&
+                          falta.centavos > 0)
+                        Text(
+                          FormatoPagos.faltaMinimo(falta),
+                          key: PagoPedidoPage.claveFalta,
+                          style: textos.bodyMedium,
+                        ),
+                      if (p.puedeSubirComprobante &&
+                          maximo != null &&
+                          maximo.centavos > 0) ...[
+                        SizedBox(height: tokens.espacioXs),
+                        Text(
+                          FormatoPagos.puedesAbonar(maximo),
+                          key: PagoPedidoPage.claveMaximo,
+                          style: textos.titleMedium?.copyWith(
+                            color: AppColors.complementario,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -229,15 +271,18 @@ class _PagoPedidoPageState extends ConsumerState<PagoPedidoPage> {
                     text: FormatoPagos.venceEn(p.anticipoVenceEn!),
                   ),
                 ],
-                if (r.estadoAnticipo == EstadoAnticipo.enRevision) ...[
-                  espacio,
-                  const CfMessage(text: PagoPedidoPage.textoEnRevision),
-                ] else if (r.estadoAnticipo == EstadoAnticipo.confirmado) ...[
+                if (r.estadoAnticipo == EstadoAnticipo.confirmado) ...[
                   espacio,
                   const CfMessage(
+                    key: PagoPedidoPage.claveAsegurado,
                     severity: CfMessageSeverity.success,
+                    title: FormatoPagos.textoAsegurado,
                     text: PagoPedidoPage.textoConfirmado,
                   ),
+                ],
+                if (enRevision) ...[
+                  espacio,
+                  const CfMessage(text: PagoPedidoPage.textoEnRevision),
                 ],
                 if (p.cuenta != null) ...[
                   espacio,
@@ -275,7 +320,10 @@ class _PagoPedidoPageState extends ConsumerState<PagoPedidoPage> {
                   ),
                   espacio,
                   FormularioComprobante(
+                    // Formulario limpio tras cada abono registrado.
+                    key: ValueKey('form-abono-${p.pagos.length}'),
                     pedidoId: _id,
+                    resumen: r,
                     alEnviar: _alEnviar,
                     alConflicto: _alConflicto,
                   ),

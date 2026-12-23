@@ -78,8 +78,21 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Finder campo(Key clave) => find.descendant(
+    of: find.byKey(clave),
+    matching: find.byType(EditableText),
+  );
+
+  String textoMonto(WidgetTester tester) => tester
+      .widget<EditableText>(campo(FormularioComprobante.claveMonto))
+      .controller
+      .text;
+
   /// Rellena el formulario completo con datos válidos.
-  Future<void> rellenar(WidgetTester tester) async {
+  Future<void> rellenar(WidgetTester tester, {bool monto = true}) async {
+    if (monto) {
+      await tocar(tester, find.byKey(FormularioComprobante.claveMinimo));
+    }
     selector.siguientes = [imagenPrueba('comprobante.jpg')];
     await tocar(tester, find.byKey(FormularioComprobante.claveGaleria));
     await tester.enterText(
@@ -95,14 +108,16 @@ void main() {
   Finder enviar() => find.byKey(FormularioComprobante.claveEnviar);
 
   group('Mis pedidos: tarjeta y etiqueta de pagos [RN-02]', () {
-    testWidgets('lista con «Anticipo pendiente» solo cuando aplica', (
-      tester,
-    ) async {
+    testWidgets('lista: «Anticipo pendiente» sin el mínimo y «Saldo '
+        'pendiente» cuando ya está asegurado', (tester) async {
       pedidos.pedidos.addAll([
         pedidoPrueba(pagos: resumenPrueba()),
         pedidoPrueba(
           id: 'ped-2',
-          pagos: resumenPrueba(anticipo: EstadoAnticipo.confirmado),
+          pagos: resumenPrueba(
+            anticipo: EstadoAnticipo.confirmado,
+            totalCentavos: 3000,
+          ),
         ),
         pedidoPrueba(
           id: 'ped-3',
@@ -110,17 +125,37 @@ void main() {
           pagos: resumenPrueba(),
         ),
         pedidoPrueba(id: 'ped-4'),
+        pedidoPrueba(
+          id: 'ped-5',
+          pagos: resumenPrueba(anticipo: EstadoAnticipo.enRevision),
+        ),
+        pedidoPrueba(
+          id: 'ped-6',
+          pagos: resumenPrueba(
+            anticipo: EstadoAnticipo.confirmado,
+            saldo: EstadoSaldo.pagado,
+            totalCentavos: 4960,
+          ),
+        ),
       ]);
       await abrir(tester, Rutas.misPedidos);
 
-      Finder etiquetaEn(String id) => find.descendant(
+      Finder en(String id, String texto) => find.descendant(
         of: find.byKey(MisPedidosPage.claveTarjeta(id)),
-        matching: find.text(EtiquetaAnticipoPendiente.texto),
+        matching: find.text(texto),
       );
-      expect(etiquetaEn('ped-1'), findsOneWidget);
-      expect(etiquetaEn('ped-2'), findsNothing);
-      expect(etiquetaEn('ped-3'), findsNothing);
-      expect(etiquetaEn('ped-4'), findsNothing);
+      const anticipo = EtiquetaAnticipoPendiente.texto;
+      final saldo = EtiquetaSaldoPendiente.texto(const Precio.centavos(1960));
+      expect(saldo, r'Saldo pendiente $ 19,60');
+      expect(en('ped-1', anticipo), findsOneWidget);
+      expect(en('ped-2', anticipo), findsNothing);
+      expect(en('ped-2', saldo), findsOneWidget);
+      expect(en('ped-3', anticipo), findsNothing);
+      expect(en('ped-4', anticipo), findsNothing);
+      // En revisión aún no alcanza el mínimo confirmado.
+      expect(en('ped-5', anticipo), findsOneWidget);
+      expect(en('ped-6', anticipo), findsNothing);
+      expect(find.textContaining('Saldo pendiente'), findsOneWidget);
     });
 
     testWidgets('detalle: montos del servidor y «Pagar anticipo» abre la '
@@ -135,9 +170,13 @@ void main() {
 
       final tarjeta = find.byKey(TarjetaPagosPedido.clave);
       expect(tarjeta, findsOneWidget);
-      expect(find.text('Anticipo (50 %): '), findsOneWidget);
-      expect(find.text(r'$ 24,80'), findsNWidgets(2));
+      expect(find.text('Mínimo para asegurar (50 %): '), findsOneWidget);
+      expect(find.text(r'$ 24,80'), findsOneWidget);
+      expect(find.text('Saldo pendiente: '), findsOneWidget);
+      expect(find.text(r'$ 49,60'), findsOneWidget);
+      expect(find.text('Total confirmado: '), findsOneWidget);
       expect(find.text(r'$ 0,00'), findsOneWidget);
+      expect(find.text('En revisión: '), findsNothing);
       expect(find.textContaining('antes del 16/11/2026'), findsOneWidget);
       expect(find.text(TarjetaPagosPedido.textoAgenda), findsOneWidget);
       expect(find.byKey(TarjetaPagosPedido.claveVer), findsNothing);
@@ -146,10 +185,16 @@ void main() {
       expect(rutaActual(c), Rutas.pagoPedido('ped-1'));
     });
 
-    testWidgets('detalle: sin botón de pagar si está en revisión, '
-        'confirmado o cancelado; aviso de plazo vencido', (tester) async {
+    testWidgets('detalle: sin botón de pagar si no queda nada por abonar o '
+        'está cancelado; «Abonar al saldo» si está asegurado; aviso de plazo '
+        'vencido', (tester) async {
       pedidos.pedidos.addAll([
-        pedidoPrueba(pagos: resumenPrueba(anticipo: EstadoAnticipo.enRevision)),
+        pedidoPrueba(
+          pagos: resumenPrueba(
+            anticipo: EstadoAnticipo.enRevision,
+            enRevisionCentavos: 4960,
+          ),
+        ),
         pedidoPrueba(
           id: 'ped-2',
           ocupaAgenda: true,
@@ -171,10 +216,19 @@ void main() {
           anticipoVenceEn: DateTime(2026, 11, 12, 9),
         ),
         pedidoPrueba(id: 'ped-5'),
+        pedidoPrueba(
+          id: 'ped-6',
+          ocupaAgenda: true,
+          pagos: resumenPrueba(
+            anticipo: EstadoAnticipo.confirmado,
+            totalCentavos: 2480,
+          ),
+        ),
       ]);
       final c = await abrir(tester, Rutas.miPedido('ped-1'));
       expect(find.byKey(TarjetaPagosPedido.clavePagar), findsNothing);
       expect(find.text('En revisión'), findsOneWidget);
+      expect(find.text('En revisión: '), findsOneWidget);
       await tocar(tester, find.byKey(TarjetaPagosPedido.claveVer));
       expect(rutaActual(c), Rutas.pagoPedido('ped-1'));
 
@@ -182,6 +236,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(TarjetaPagosPedido.clavePagar), findsNothing);
       expect(find.text('Pagado'), findsOneWidget);
+      expect(find.text(FormatoPagos.textoAsegurado), findsOneWidget);
       expect(find.text(r'$ 49,60'), findsOneWidget);
       expect(find.text(TarjetaPagosPedido.textoAgenda), findsNothing);
 
@@ -198,6 +253,12 @@ void main() {
       c.read(appRouterProvider).go(Rutas.miPedido('ped-5'));
       await tester.pumpAndSettle();
       expect(find.byKey(TarjetaPagosPedido.clave), findsNothing);
+
+      c.read(appRouterProvider).go(Rutas.miPedido('ped-6'));
+      await tester.pumpAndSettle();
+      expect(find.text(TarjetaPagosPedido.textoAbonar), findsOneWidget);
+      await tocar(tester, find.byKey(TarjetaPagosPedido.clavePagar));
+      expect(rutaActual(c), Rutas.pagoPedido('ped-6'));
     });
   });
 
@@ -226,8 +287,23 @@ void main() {
       );
       await abrir(tester, Rutas.pagoPedido('ped-1'));
 
-      expect(find.text(r'Anticipo del 50 %: $ 24,80'), findsOneWidget);
-      expect(find.text(r'Saldo a pagar al entregar: $ 24,80'), findsOneWidget);
+      expect(
+        find.text(r'Mínimo para asegurar tu pedido (50 %): $ 24,80'),
+        findsOneWidget,
+      );
+      expect(find.text(r'Precio acordado: $ 49,60'), findsOneWidget);
+      expect(find.text('Total confirmado: '), findsOneWidget);
+      expect(find.text('En revisión: '), findsOneWidget);
+      expect(find.text('Saldo pendiente: '), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(PagoPedidoPage.claveFalta)).data,
+        r'Te faltan $ 24,80 confirmados para asegurar el pedido.',
+      );
+      expect(
+        tester.widget<Text>(find.byKey(PagoPedidoPage.claveMaximo)).data,
+        r'Puedes abonar hasta $ 49,60 ahora.',
+      );
+      expect(find.byKey(PagoPedidoPage.claveAsegurado), findsNothing);
       expect(find.byKey(PagoPedidoPage.claveCuenta), findsOneWidget);
       expect(find.text('Banco Pichincha'), findsOneWidget);
       expect(find.text('Ahorros'), findsOneWidget);
@@ -294,6 +370,15 @@ void main() {
       c.read(appRouterProvider).go(Rutas.pagoPedido('ped-1'));
       await tester.pumpAndSettle();
       expect(find.text(PagoPedidoPage.textoConfirmado), findsOneWidget);
+      expect(find.byKey(PagoPedidoPage.claveAsegurado), findsOneWidget);
+      expect(
+        tester
+            .widget<CfTag>(find.byKey(PagoPedidoPage.claveEstadoMinimo))
+            .label,
+        FormatoPagos.textoAsegurado,
+      );
+      expect(find.byKey(PagoPedidoPage.claveFalta), findsNothing);
+      expect(find.byKey(PagoPedidoPage.claveMaximo), findsNothing);
       expect(find.byKey(PagoPedidoPage.claveSinCuenta), findsNothing);
 
       await tocar(tester, find.text('Volver al pedido'));
@@ -317,12 +402,12 @@ void main() {
   });
 
   group('formulario «Subir comprobante»', () {
-    testWidgets('validaciones: imagen, referencia y fecha obligatorias', (
-      tester,
-    ) async {
+    testWidgets('validaciones: monto, imagen, referencia y fecha '
+        'obligatorias', (tester) async {
       await abrir(tester, Rutas.pagoPedido('ped-1'));
       await tocar(tester, enviar());
 
+      expect(find.text(ValidacionesPago.mensajeSinMonto), findsOneWidget);
       expect(find.text(ValidacionesPago.mensajeSinComprobante), findsOneWidget);
       expect(find.text(ValidacionesPago.mensajeSinReferencia), findsOneWidget);
       expect(find.text(ValidacionesPago.mensajeSinFecha), findsOneWidget);
@@ -373,7 +458,79 @@ void main() {
       );
     });
 
-    testWidgets('envío correcto: sin monto, queda en revisión', (tester) async {
+    testWidgets('monto: mínimo y tope visibles, botones que rellenan y aviso '
+        'de abono parcial', (tester) async {
+      await abrir(tester, Rutas.pagoPedido('ped-1'));
+      expect(
+        find.textContaining(
+          r'Mínimo para asegurar el pedido: $ 24,80. Puedes abonar hasta '
+          r'$ 49,60.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(r'Pagar el mínimo ($ 24,80)'), findsOneWidget);
+      expect(find.text(r'Pagar el total ($ 49,60)'), findsOneWidget);
+
+      await tocar(tester, find.byKey(FormularioComprobante.claveMinimo));
+      expect(textoMonto(tester), '24.80');
+      expect(find.byKey(FormularioComprobante.claveParcial), findsNothing);
+
+      await tester.enterText(campo(FormularioComprobante.claveMonto), '10.00');
+      await tester.pump();
+      expect(
+        find.text(ValidacionesPago.textoParcial(const Precio.centavos(2480))),
+        findsOneWidget,
+      );
+
+      await tocar(tester, find.byKey(FormularioComprobante.claveTotal));
+      expect(textoMonto(tester), '49.60');
+      expect(find.byKey(FormularioComprobante.claveParcial), findsNothing);
+
+      // Por encima del tope del servidor: error antes de enviar.
+      await tester.enterText(campo(FormularioComprobante.claveMonto), '49.61');
+      await tocar(tester, enviar());
+      expect(
+        find.text(ValidacionesPago.mensajeTope(const Precio.centavos(4960))),
+        findsOneWidget,
+      );
+      expect(pagos.enviados, isEmpty);
+    });
+
+    testWidgets('lo en revisión ya cubre el mínimo: solo «Pagar el total»', (
+      tester,
+    ) async {
+      pagos.vista = pagoPedidoPrueba(
+        resumen: resumenPrueba(
+          anticipo: EstadoAnticipo.enRevision,
+          enRevisionCentavos: 2480,
+        ),
+        puedeSubir: true,
+        pagos: [pagoRegistradoPrueba()],
+      );
+      await abrir(tester, Rutas.pagoPedido('ped-1'));
+      expect(find.text(PagoPedidoPage.textoEnRevision), findsOneWidget);
+      expect(find.byKey(FormularioComprobante.claveMinimo), findsNothing);
+      expect(find.text(r'Pagar el total ($ 24,80)'), findsOneWidget);
+      await tester.enterText(campo(FormularioComprobante.claveMonto), '5.00');
+      await tester.pump();
+      expect(find.byKey(FormularioComprobante.claveParcial), findsNothing);
+    });
+
+    testWidgets('servidor anterior: sin campo de monto y no se envía', (
+      tester,
+    ) async {
+      pagos.vista = pagoPedidoPrueba(
+        resumen: resumenPrueba(servidorAnterior: true),
+      );
+      await abrir(tester, Rutas.pagoPedido('ped-1'));
+      expect(find.byKey(FormularioComprobante.claveMonto), findsNothing);
+      expect(find.byKey(PagoPedidoPage.claveMaximo), findsNothing);
+      await rellenar(tester, monto: false);
+      await tocar(tester, enviar());
+      expect(pagos.enviados.single.monto, isNull);
+    });
+
+    testWidgets('envío correcto: con monto, queda en revisión', (tester) async {
       await abrir(tester, Rutas.pagoPedido('ped-1'));
       await rellenar(tester);
       expect(
@@ -385,6 +542,7 @@ void main() {
       await tocar(tester, enviar());
 
       final datos = pagos.enviados.single;
+      expect(datos.monto, const Precio.centavos(2480));
       expect(datos.referencia, 'AB-1234');
       expect(datos.fechaApi, '2026-11-10');
       expect(datos.comprobante.nombre, 'comprobante.jpg');
@@ -395,6 +553,83 @@ void main() {
 
       await tocar(tester, find.byTooltip('Cerrar'));
       expect(find.text(PagoPedidoPage.textoEnviado), findsNothing);
+    });
+
+    testWidgets('tras un abono se puede subir otro con el formulario limpio', (
+      tester,
+    ) async {
+      pagos.vistaTrasSubir = pagoPedidoPrueba(
+        resumen: resumenPrueba(
+          anticipo: EstadoAnticipo.enRevision,
+          enRevisionCentavos: 1000,
+        ),
+        puedeSubir: true,
+        pagos: [
+          pagoRegistradoPrueba(tipo: TipoPago.abono, montoCentavos: 1000),
+        ],
+      );
+      await abrir(tester, Rutas.pagoPedido('ped-1'));
+      await rellenar(tester);
+      await tester.enterText(campo(FormularioComprobante.claveMonto), '10.00');
+      await tocar(tester, enviar());
+
+      expect(pagos.enviados.single.monto, const Precio.centavos(1000));
+      expect(find.text(PagoPedidoPage.textoEnviado), findsOneWidget);
+      expect(find.text(r'Abono: $ 10,00'), findsOneWidget);
+      expect(find.byKey(FormularioComprobante.clave), findsOneWidget);
+      expect(textoMonto(tester), isEmpty);
+      expect(find.byKey(FormularioComprobante.clavePrevia), findsNothing);
+      expect(
+        tester.widget<Text>(find.byKey(PagoPedidoPage.claveMaximo)).data,
+        r'Puedes abonar hasta $ 39,60 ahora.',
+      );
+    });
+
+    testWidgets('400 en «monto» bajo su campo; 409 por tope: aviso y recarga', (
+      tester,
+    ) async {
+      pagos.errorAlSubir = errorApi(400, 'VALIDACION', 'Datos no válidos.', [
+        {
+          'campo': 'monto',
+          'ubicacion': 'body',
+          'mensaje':
+              r'El abono no puede superar $ 20.00: es lo que falta por pagar, '
+              'contando los abonos en revisión.',
+        },
+      ]);
+      await abrir(tester, Rutas.pagoPedido('ped-1'));
+      await rellenar(tester);
+      await tocar(tester, enviar());
+      expect(find.textContaining(r'no puede superar $ 20.00'), findsOneWidget);
+      expect(find.byKey(FormularioComprobante.claveError), findsNothing);
+      await tester.enterText(campo(FormularioComprobante.claveMonto), '20.00');
+      await tester.pumpAndSettle();
+      expect(find.textContaining(r'no puede superar $ 20.00'), findsNothing);
+
+      pagos.errorAlSubir = errorApi(
+        409,
+        'CONFLICTO',
+        'Los abonos en revisión ya cubren todo lo que falta. Espera la '
+            'verificación de la encargada.',
+      );
+      pagos.vista = pagoPedidoPrueba(
+        resumen: resumenPrueba(
+          anticipo: EstadoAnticipo.enRevision,
+          enRevisionCentavos: 4960,
+        ),
+        pagos: [pagoRegistradoPrueba(montoCentavos: 4960)],
+      );
+      await tocar(tester, enviar());
+      expect(find.byKey(PagoPedidoPage.claveAviso), findsOneWidget);
+      expect(
+        find.textContaining('ya cubren todo lo que falta'),
+        findsOneWidget,
+      );
+      expect(find.byKey(FormularioComprobante.clave), findsNothing);
+      expect(
+        pagos.llamadas.where((l) => l.startsWith('obtener')),
+        hasLength(2),
+      );
     });
 
     testWidgets('409 duplicado: mensaje claro y se limpia al corregir', (
@@ -600,6 +835,15 @@ void main() {
       tester.widget<CfTag>(find.byType(CfTag)).severity,
       CfTagSeverity.warning,
     );
+    await montar(
+      tester,
+      const EtiquetaSaldoPendiente(saldo: Precio.centavos(500)),
+    );
+    expect(
+      tester.widget<CfTag>(find.byType(CfTag)).severity,
+      CfTagSeverity.info,
+    );
+    expect(find.text(r'Saldo pendiente $ 5,00'), findsOneWidget);
     expect(
       FormatoPagos.severidadPago(EstadoPago.rechazado),
       CfTagSeverity.danger,

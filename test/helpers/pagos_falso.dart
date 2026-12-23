@@ -13,7 +13,43 @@ ResumenPagos resumenPrueba({
   int anticipoCentavos = 2480,
   int saldoCentavos = 2480,
   int totalCentavos = 0,
+  int? enRevisionCentavos,
+  int? maximoCentavos,
+  int precioCentavos = 4960,
+
+  /// Simula un servidor anterior a los abonos (sin los campos nuevos).
+  bool servidorAnterior = false,
 }) => ResumenPagos(
+  minimo: servidorAnterior ? null : Precio.centavos(anticipoCentavos),
+  totalEnRevision: servidorAnterior
+      ? null
+      : Precio.centavos(
+          enRevisionCentavos ??
+              (anticipo == EstadoAnticipo.enRevision ? anticipoCentavos : 0),
+        ),
+  saldoPendiente: servidorAnterior
+      ? null
+      : Precio.centavos(
+          precioCentavos - totalCentavos < 0
+              ? 0
+              : precioCentavos - totalCentavos,
+        ),
+  maximoPermitido: servidorAnterior
+      ? null
+      : Precio.centavos(
+          maximoCentavos ??
+              _noNegativo(
+                precioCentavos -
+                    totalCentavos -
+                    (enRevisionCentavos ??
+                        (anticipo == EstadoAnticipo.enRevision
+                            ? anticipoCentavos
+                            : 0)),
+              ),
+        ),
+  faltaParaMinimo: servidorAnterior
+      ? null
+      : Precio.centavos(_noNegativo(anticipoCentavos - totalCentavos)),
   porcentajeAnticipo: porcentaje,
   anticipo: Precio.centavos(anticipoCentavos),
   saldo: Precio.centavos(saldoCentavos),
@@ -25,6 +61,8 @@ ResumenPagos resumenPrueba({
   saldoPagado: saldo == EstadoSaldo.pagado || saldo == EstadoSaldo.noAplica,
   totalPagado: Precio.centavos(totalCentavos),
 );
+
+int _noNegativo(int v) => v < 0 ? 0 : v;
 
 /// Cuenta FICTICIA (nunca datos reales).
 const cuentaFicticia = CuentaBancaria(
@@ -40,11 +78,13 @@ PagoRegistrado pagoRegistradoPrueba({
   EstadoPago estado = EstadoPago.pendienteRevision,
   String? motivo,
   bool comprobante = true,
+  TipoPago tipo = TipoPago.anticipo,
+  int montoCentavos = 2480,
 }) => PagoRegistrado(
   id: id,
-  tipo: TipoPago.anticipo,
+  tipo: tipo,
   metodo: MetodoPago.transferencia,
-  monto: const Precio.centavos(2480),
+  monto: Precio.centavos(montoCentavos),
   estado: estado,
   referencia: 'AB1234',
   fechaPago: DateTime(2026, 12, 12),

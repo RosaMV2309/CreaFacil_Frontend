@@ -13,18 +13,23 @@ import '../../domain/pago.dart';
 import '../pagos_providers.dart' show pagosRepositoryProvider;
 import 'comunes_pagos.dart';
 
-/// Formulario «Subir comprobante» del anticipo: imagen (galería o cámara),
-/// número de referencia y fecha del pago. El monto no se envía: lo fija el
-/// servidor [RN-02]. El servidor vuelve a validar todo.
+/// Formulario «Subir comprobante» de un abono: monto a transferir (entre lo
+/// que quiera la clienta y el tope del servidor), imagen (galería o cámara),
+/// número de referencia y fecha del pago. El servidor vuelve a validar todo
+/// y decide el tope [RN-02][RN-06].
 class FormularioComprobante extends ConsumerStatefulWidget {
   const FormularioComprobante({
     required this.pedidoId,
+    required this.resumen,
     required this.alEnviar,
     required this.alConflicto,
     super.key,
   });
 
   final String pedidoId;
+
+  /// Resumen del servidor: mínimo, en revisión y máximo permitido.
+  final ResumenPagos resumen;
 
   /// 409 que no es un duplicado (anticipo ya en revisión o confirmado,
   /// pedido cancelado).
@@ -43,6 +48,10 @@ class FormularioComprobante extends ConsumerStatefulWidget {
   static const claveFechaTexto = ValueKey('comprobante-fecha-texto');
   static const claveEnviar = ValueKey('comprobante-enviar');
   static const claveError = ValueKey('comprobante-error');
+  static const claveMonto = ValueKey('comprobante-monto');
+  static const claveMinimo = ValueKey('comprobante-monto-minimo');
+  static const claveTotal = ValueKey('comprobante-monto-total');
+  static const claveParcial = ValueKey('comprobante-parcial');
 
   static const textoDuplicado =
       'Este comprobante o esta referencia ya se registraron.';
@@ -55,6 +64,7 @@ class FormularioComprobante extends ConsumerStatefulWidget {
 class _FormularioComprobanteState extends ConsumerState<FormularioComprobante> {
   final _form = GlobalKey<FormState>();
   final _referencia = TextEditingController();
+  final _monto = TextEditingController();
   ImagenReferencia? _imagen;
   DateTime? _fecha;
   bool _eligiendo = false;
@@ -66,7 +76,14 @@ class _FormularioComprobanteState extends ConsumerState<FormularioComprobante> {
   @override
   void dispose() {
     _referencia.dispose();
+    _monto.dispose();
     super.dispose();
+  }
+
+  /// Rellena el monto con un valor del servidor.
+  void _rellenar(Precio monto) {
+    _monto.text = monto.textoApi;
+    setState(() => _limpiarErrorCampo('monto'));
   }
 
   DateTime get _ahora => ref.read(relojProvider)();
@@ -152,6 +169,9 @@ class _FormularioComprobanteState extends ConsumerState<FormularioComprobante> {
               referencia: _referencia.text,
               fechaPago: _fecha!,
               comprobante: _imagen!,
+              monto: widget.resumen.maximoPermitido == null
+                  ? null
+                  : Precio.intentar(_monto.text),
             ),
           );
       if (mounted) {
@@ -206,15 +226,77 @@ class _FormularioComprobanteState extends ConsumerState<FormularioComprobante> {
         ? error
         : null;
     final ocupado = _enviando || _eligiendo;
+    final r = widget.resumen;
+    final maximo = r.maximoPermitido;
+    final paraMinimo = r.montoParaMinimo;
+    final montoEscrito = Precio.intentar(_monto.text);
+    final parcial =
+        maximo != null &&
+        montoEscrito != null &&
+        montoEscrito.centavos > 0 &&
+        montoEscrito.centavos <= maximo.centavos &&
+        r.esParcial(montoEscrito);
     return CfCard(
       key: FormularioComprobante.clave,
       title: 'Subir comprobante',
-      subtitle: 'Del anticipo, después de hacer la transferencia.',
+      subtitle:
+          'De cada transferencia que hagas: puedes pagar en varios abonos.',
       child: Form(
         key: _form,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (maximo != null) ...[
+              CfInputText(
+                key: FormularioComprobante.claveMonto,
+                label: 'Monto a transferir',
+                hint: 'Por ejemplo, ${maximo.textoApi}',
+                helper:
+                    'Mínimo para asegurar el pedido: ${r.minimo.formateado}. '
+                    'Puedes abonar hasta ${maximo.formateado}.',
+                controller: _monto,
+                enabled: !_enviando,
+                prefixIcon: Icons.attach_money_rounded,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textInputAction: TextInputAction.next,
+                validator: (v) => ValidacionesPago.monto(v, maximo),
+                errorText: porCampo['monto'],
+                onChanged: (_) => setState(() => _limpiarErrorCampo('monto')),
+              ),
+              SizedBox(height: tokens.espacioSm),
+              Wrap(
+                spacing: tokens.espacioSm,
+                runSpacing: tokens.espacioSm,
+                children: [
+                  if (paraMinimo != null)
+                    CfButton(
+                      key: FormularioComprobante.claveMinimo,
+                      label: 'Pagar el mínimo (${paraMinimo.formateado})',
+                      icon: Icons.flag_outlined,
+                      variant: CfButtonVariant.outlined,
+                      onPressed: _enviando ? null : () => _rellenar(paraMinimo),
+                    ),
+                  CfButton(
+                    key: FormularioComprobante.claveTotal,
+                    label: 'Pagar el total (${maximo.formateado})',
+                    icon: Icons.done_all_rounded,
+                    variant: CfButtonVariant.outlined,
+                    onPressed: _enviando ? null : () => _rellenar(maximo),
+                  ),
+                ],
+              ),
+              if (parcial) ...[
+                SizedBox(height: tokens.espacioSm),
+                CfMessage(
+                  key: FormularioComprobante.claveParcial,
+                  severity: CfMessageSeverity.warning,
+                  text: ValidacionesPago.textoParcial(r.minimo),
+                ),
+              ],
+              SizedBox(height: tokens.espacioLg),
+            ],
             Semantics(
               header: true,
               child: Text('Imagen del comprobante', style: textos.titleSmall),
