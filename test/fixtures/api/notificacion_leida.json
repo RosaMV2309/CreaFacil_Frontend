@@ -1,0 +1,14 @@
+{
+  "notificacion": {
+    "id": "not-ejemplo-1",
+    "tipo": "COTIZACION_DISPONIBLE",
+    "titulo": "Tu cotización está lista",
+    "mensaje": "La cotización de Mural infantil tiene un valor estimado de $ 25.00 (precio por confirmar).",
+    "leida": true,
+    "leidaEn": "2027-01-05T16:00:00.000Z",
+    "referenciaId": "cot-ejemplo-1",
+    "destino": { "tipo": "COTIZACION", "id": "cot-ejemplo-1" },
+    "creadaEn": "2027-01-05T15:30:00.000Z"
+  },
+  "noLeidas": 2
+}

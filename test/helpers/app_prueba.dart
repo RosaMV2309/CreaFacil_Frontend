@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'api_falsa.dart';
+import 'avisos_falso.dart';
 import 'sesion_falsa.dart';
 
 /// Monta la app completa (API «conectada», sesión simulada) y, si se indica,
@@ -17,11 +18,12 @@ Future<ProviderContainer> montarApp(
   AutenticacionRepository? repositorio,
   String? ruta,
   List<Override> extra = const [],
+  RepositorioAvisosFalso? avisos,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ...apiConectada(),
+        ...apiConectada(avisos: avisos),
         ...sesionSimulada(almacen: almacen, repositorio: repositorio),
         ...extra,
       ],

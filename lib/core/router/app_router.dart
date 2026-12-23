@@ -8,6 +8,7 @@ import '../../features/autenticacion/presentation/editar_perfil_page.dart';
 import '../../features/autenticacion/presentation/perfil_page.dart';
 import '../../features/autenticacion/presentation/proteccion_salida.dart';
 import '../../features/autenticacion/presentation/registro_page.dart';
+import '../../features/avisos/presentation/avisos_page.dart';
 import '../../features/catalogo/presentation/catalogo_page.dart';
 import '../../features/catalogo/presentation/ficha_servicio_page.dart';
 import '../../features/cotizacion/presentation/mi_cotizacion_detalle_page.dart';
@@ -122,6 +123,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 ),
               ),
             ],
+          ),
+          // «Avisos» (protegida): hija del inicio para que «Atrás» vuelva
+          // al inicio [RF-20].
+          GoRoute(
+            path: Rutas.avisos.substring(1),
+            builder: (context, state) => const AvisosPage(),
           ),
           GoRoute(
             path: Rutas.misPedidos.substring(1),
