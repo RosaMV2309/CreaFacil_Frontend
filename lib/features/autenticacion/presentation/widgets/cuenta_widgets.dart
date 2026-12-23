@@ -4,11 +4,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/design_system/cf_components.dart';
 import '../../../../core/router/rutas.dart';
+import '../../../avisos/presentation/campana_avisos.dart';
 import '../autenticacion_providers.dart';
 
 /// Acción del AppBar: «Mi perfil» con sesión o «Iniciar sesión» sin ella.
+/// Con sesión de cliente, antes muestra la campana de avisos [RF-20].
 class AccionCuenta extends ConsumerWidget {
-  const AccionCuenta({super.key});
+  const AccionCuenta({this.conAvisos = true, super.key});
+
+  /// alse en la propia pantalla «Avisos».
+  final bool conAvisos;
 
   static const clavePerfil = ValueKey('appbar-perfil');
   static const claveAcceso = ValueKey('appbar-acceso');
@@ -23,11 +28,17 @@ class AccionCuenta extends ConsumerWidget {
             icon: const Icon(Icons.login_rounded),
             onPressed: () => context.go(Rutas.acceso),
           )
-        : IconButton(
-            key: clavePerfil,
-            tooltip: 'Mi perfil',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => context.go(Rutas.perfil),
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (conAvisos) const CampanaAvisos(),
+              IconButton(
+                key: clavePerfil,
+                tooltip: 'Mi perfil',
+                icon: const Icon(Icons.account_circle_outlined),
+                onPressed: () => context.go(Rutas.perfil),
+              ),
+            ],
           );
   }
 }

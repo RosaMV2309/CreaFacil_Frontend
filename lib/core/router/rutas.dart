@@ -58,6 +58,9 @@ abstract final class Rutas {
 
   static const segmentoPago = 'pago';
 
+  /// «Avisos» de la clienta. Exige sesión (RF-20, RN-05).
+  static const avisos = '/avisos';
+
   /// Catálogo de componentes Cf*. Solo existe en modo debug.
   static const componentes = '/dev/componentes';
 
@@ -68,6 +71,7 @@ abstract final class Rutas {
     misCotizaciones,
     misSolicitudes,
     misPedidos,
+    avisos,
   };
 
   /// Prefijos cuyas rutas hijas también exigen sesión.
